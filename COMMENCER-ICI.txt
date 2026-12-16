@@ -1,0 +1,54 @@
+﻿Cuvio V1.1.0 pour Windows 64 bits
+16 décembre 2026
+
+CUVIO 1.0 : UN VRAI INSTALLATEUR
+Pour obtenir Cuvio-Setup.exe (installation classique, avec raccourcis, sans droits
+administrateur, Python et FFmpeg inclus) : double-cliquez CONSTRUIRE_INSTALLATEUR.bat
+sur un PC Windows connecte a Internet. Le fichier est cree dans build\sortie.
+Les modeles d'IA se telechargent au premier lancement (ou a l'installation).
+INSTALLER_CUVIO.bat reste disponible pour la version dossier.
+
+NOUVEAU NOM : CUTDECK DEVIENT CUVIO
+Rien à refaire : au premier lancement, Cuvio reprend vos réglages, vos sons,
+vos modèles de transcription et vos projets récents. Vos anciens projets
+(.cutdeck.json) s'ouvrent comme avant ; les nouveaux s'enregistrent en
+.cuvio.json. Pour le connecteur, relancez INSTALLER_CLAUDE.bat (et
+INSTALLER_CHATGPT.bat si vous l'utilisez) : l'ancienne entrée « cutdeck »
+est remplacée par « cuvio ». Redémarrez ensuite Claude ou ChatGPT.
+
+INSTALLER
+1. Fermez Cuvio et extrayez le ZIP dans un nouveau dossier.
+   Gardez la version précédente à côté pour pouvoir y revenir.
+2. Lancez INSTALLER_CUVIO.bat une fois depuis le nouveau dossier.
+   L’installation vérifie le moteur partagé. Elle peut télécharger les
+   composants manquants si nécessaire.
+3. Lancez LANCER_CUVIO.bat. Pour le premier essai, ouvrez une copie
+   de votre projet. Le format de projet reste inchangé.
+
+Si les fichiers BAT ne se lancent pas, les équivalents PowerShell sont
+INSTALLER_CUVIO.ps1 et LANCER_CUVIO.ps1. Exécutez-les depuis le dossier
+extrait. Le fichier cuvio-install.log explique un échec d’installation.
+
+MONTER PLUS VITE
+• Double-cliquez sur un titre dans le lecteur pour modifier son texte
+  sur place (Entrée valide, Échap annule).
+• Ctrl + G, puis 1:30 et Entrée, place la tête à 1 minute 30.
+• Ctrl + molette zoome sous le pointeur. Maj + molette défile dans le temps.
+  Alt + molette règle la hauteur des pistes. Un clic molette maintenu
+  permet de déplacer la vue dans les deux sens.
+• Tout voir affiche le montage entier. Recentrer retrouve la tête.
+  Les flèches haut et bas passent d’une coupe à l’autre.
+• Pour un titre, ouvrez Texte à droite ou utilisez T. Écrivez le contenu,
+  puis cliquez dans le lecteur ou choisissez Ajouter au centre.
+  Sélectionnez un titre pour le modifier au même endroit.
+• À gauche, IA regroupe les outils par besoin. Si un titre est sélectionné,
+  placez la tête sur la vidéo puis cliquez sur Sélectionner le clip sous la tête.
+
+POUR ALLER PLUS LOIN
+NOTES_DE_VERSION.md récapitule les changements.
+developpement/versions/V0.21.0/CutDeck-V0.21.0-Bilan.md donne les mesures
+et les limites des tests.
+aide\GUIDE_SOUS_TITRES.md explique les sous-titres.
+aide\COMMENT_ENVOYER_UN_DIAGNOSTIC.txt explique la collecte des journaux.
+INSTALLER_CLAUDE.bat (Claude Desktop) et INSTALLER_CHATGPT.bat (application
+ChatGPT pour ordinateur) restent facultatifs.

@@ -1,0 +1,66 @@
+DIAGNOSTIC COMPLET CUVIO
+===========================
+
+Cuvio enregistre automatiquement le fonctionnement de chaque session dans :
+
+  %LOCALAPPDATA%\Cuvio\logs\cuvio-diagnostic-complet.log
+
+Ce fichier ne sert pas uniquement aux crashs. Il contient notamment :
+
+- la version de Cuvio, de Python, de Qt et les informations Windows ;
+- les chemins FFmpeg et ffprobe détectés ;
+- la fréquence de la séquence et la fréquence réelle de prévisualisation ;
+- les caractéristiques des médias : résolution, FPS, codecs, durée et audio ;
+- l’état des clips, pistes, transformations, fondus, volumes, muet et solo ;
+- les actions de lecture, pause et déplacement de la tête ;
+- l'activation, la désactivation et la suspension manuelle du suivi de timeline ;
+- les commandes FFmpeg utilisées pour la vidéo, l’audio et les proxies ;
+- les proxies créés et réellement activés ;
+- toutes les cinq secondes, les FPS décodés, présentés et réellement peints,
+  la profondeur du tampon, ses manques et la latence maximale d’affichage ;
+- la cause, le temps de démarrage et la durée de chaque session audio/vidéo ;
+- les erreurs Python, FFmpeg, audio et les messages affichés dans l’interface.
+- pour chaque outil IA : clip et portion source, paramètres exacts, cache,
+  durée, étapes, résultats détaillés, raisons de rejet et modifications appliquées ;
+- pour l'autozoom : file d'attente, parole détectée, suivi du visage et toutes
+  les keyframes générées ;
+- pour les scènes : candidats acceptés/refusés, scores et points de coupe ;
+- pour l'amélioration audio : chaîne de nettoyage, voix et clips duckés.
+- pour la transcription : préparation du mix, chargement du modèle, langue,
+  progression, segments reconnus et sous-titres enregistrés dans le projet ;
+
+COMMENT LE TRANSMETTRE
+----------------------
+
+1. Reproduisez le problème dans Cuvio.
+2. Ouvrez le menu « Diagnostic ».
+3. Cliquez sur « Actualiser le fichier de diagnostic ».
+4. Cliquez sur « Ouvrir le dossier des diagnostics ».
+5. Envoyez uniquement « cuvio-diagnostic-complet.zip » avec la description
+   du problème. Il contient un résumé lisible, le journal JSONL courant et,
+   quand ils existent, le journal précédent et les rapports d'erreur.
+
+Le journal est limité à 10 Mo. Lorsqu’il devient trop volumineux, Cuvio le
+conserve sous le nom « cuvio-diagnostic-complet-precedent.log » et commence
+automatiquement un nouveau fichier.
+
+Les médias, images, pistes audio, mots de passe et variables d'environnement ne
+sont jamais copiés dans le paquet. Les chemins complets des médias sont inclus
+parce qu’ils sont nécessaires pour
+identifier les formats, fichiers absents et caches. Vérifiez-les avant de
+partager le journal publiquement. Le texte des sous-titres est également inclus
+afin de diagnostiquer les erreurs de transcription : relisez-le avant tout
+partage public.
+
+EN CAS D'ERREUR PENDANT L'INSTALLATION
+--------------------------------------
+
+L'installateur crée séparément le fichier suivant dans le dossier extrait de
+Cuvio, à côté de INSTALLER_CUVIO.bat :
+
+  cuvio-install.log
+
+Il contient la version de Python détectée, les étapes de création de `.venv`,
+les tentatives d'installation de pip, PySide6 et FFmpeg, leurs codes de sortie
+et leurs messages d'erreur complets. Envoyez ce fichier si l'installation ne
+va pas jusqu'au message « Installation terminée ».

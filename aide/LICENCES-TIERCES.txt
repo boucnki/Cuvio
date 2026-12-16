@@ -1,0 +1,13 @@
+Cuvio - composants tiers inclus dans l'installateur
+
+- Python (PSF License) ........... https://www.python.org
+- PySide6 / Qt 6 (LGPLv3) ........ https://www.qt.io  (bibliotheques dynamiques, remplacables)
+- OpenCV (Apache 2.0) ............ https://opencv.org
+- FFmpeg (build GPL v3 de BtbN) .. https://ffmpeg.org  https://github.com/BtbN/FFmpeg-Builds
+  Code source de FFmpeg : https://ffmpeg.org/download.html
+- faster-whisper (MIT), CTranslate2 (MIT), ONNX Runtime (MIT)
+- fxtranslate : voir son depot (licence indiquee dans le paquet installe)
+- Modeles Whisper (MIT) telecharges au premier lancement.
+
+Audit juridique complet (licences exactes des modeles de traduction, redistribution de
+FFmpeg GPL, marque "Cuvio") : a terminer avant toute diffusion publique.

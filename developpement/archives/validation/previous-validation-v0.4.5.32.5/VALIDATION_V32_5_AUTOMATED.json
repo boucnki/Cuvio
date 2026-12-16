@@ -1,0 +1,147 @@
+{
+  "version": "0.4.5.32.5",
+  "platform": "linux",
+  "python": "3.13.5",
+  "tests": {
+    "library": {
+      "packages": 43,
+      "visible": 54,
+      "families": 18,
+      "categories": {
+        "Essentielles": 7,
+        "Mouvement": 15,
+        "Graphiques": 8,
+        "Lumière": 6,
+        "Cinéma": 5,
+        "Fun": 8,
+        "CutDeck Studio": 5
+      },
+      "package_sha256": {
+        "blur_dissolve.cuttransition": "15d7132784af02ba7ad9868b54fb6273ec7efa66374e3c45c245205a6bd29acb",
+        "circular_slices.cuttransition": "9f6894bb57d1ab5381832550b97944d559a3b359229a8c1f563a77339f383aac",
+        "cold_flare.cuttransition": "f2a47c2fa594593c695e6f8e4c51b4c278be62d4efea7dcf82c848e2479a8241",
+        "cross_zoom.cuttransition": "86340b060b2a387ca61c992ad12025d9805d2ac467c25bebdae362fefb6485db",
+        "diagonal_cut.cuttransition": "d7507393b67210e89397f6c4e7ff96d4e96c8b1abb15559d7abb5c5f10acc31a",
+        "dream_bloom.cuttransition": "78ca26a20d084cea264b9f9a15f6a1e712e1ae06ac191e66d72f42ede47863b7",
+        "exposure_roll.cuttransition": "fe842d1c7e9e1351ff33db4b6d190eb31c53226f678811511701105ec88fd75c",
+        "film_burn.cuttransition": "2193288c64d01d05451653b72de7529c2ef797d6238c77c1ca755a0a11f8e8c0",
+        "fun_ball_impact.cuttransition": "0dd804ceabb68ebcbfaa0d79fdea76d990a16e861adf34533c8ef9dd067d9ad9",
+        "fun_mascot_roll.cuttransition": "fb00a60ebcb9734c69759be8ce43597d2728c7886635c7ad74effbcc1ba44f9c",
+        "fun_monster_grab.cuttransition": "8f8ca4bfd4753393b6a536e521680abc996ea5f04286ff2cf64d8f8782e9e400",
+        "fun_paper_hole.cuttransition": "8a8ded7b064f9bbbda157dc098fb8b26f7417ee1e6ccf2c8491d6a1aa4958f51",
+        "fun_sticker_avalanche.cuttransition": "9ea9086ad9bf397b38bcddc468da4f1aef7aeab7c26328b0a91f8291d30648c7",
+        "fun_surprise_stamp.cuttransition": "3f35921d5a991b84568c34a20f8d970f79b74b38c35e99780de2b6e376f4f947",
+        "glass_bands.cuttransition": "3041b4e12ef0219248cdb708a02c393a98d80bb9e11f54b3e0a9135dd3e7a06f",
+        "golden_flare.cuttransition": "e2a649a71d82e6a71ae9e0c8fa869c964b385e478fca53b5a41576d53df6aafd",
+        "grunge_reveal.cuttransition": "fab216dd929227f363bf5842fbb9191159ed689eb05658f5be663a2002daba7b",
+        "horizontal_blur.cuttransition": "153eff18d1fd852538c76ebbdad858d88899cc5fd59a07308233dbb33ea7c1a8",
+        "lens_whip.cuttransition": "432895078cbb303671289426d431627c0b753f8b0b5d96d98b9118ff0c0d4779",
+        "light_leak.cuttransition": "49a3eae9dd675f489c5a8751c5aa77156c33aadcf96f979344daf77d6b36e8f3",
+        "luma_melt.cuttransition": "f2bdb957c0c5bbb826edc79235bce48978baa53a7f95d02f46f8e21bc71e471e",
+        "package_balloon_flyby.cuttransition": "82b7e71d08175052081eb86725afaa7f8f492cedd7c1aef45e4da3ea3ae97180",
+        "package_confetti_burst.cuttransition": "831a9e4b346e75141eb4f6d44839e03290f9fa9e315529ecb5a23e8167550e4e",
+        "package_spiral_portal.cuttransition": "101aa9cabc0e580f1014b488831b0736e32a3753aed460f75c9e8259c159aeaa",
+        "panel_flip.cuttransition": "8994d569ca0928925ad7fa3b780bb059c42a3e64a154e6b76290e90a43cd86f0",
+        "pixel_stretch.cuttransition": "d55cec772c3c01b586f5f6720c9045aa53aa5b64c759065f4389f4ad4cfbfa49",
+        "prism_shift.cuttransition": "31350c7e43e77f8dab54354ae81a223ab8a29c5f6cc0359ee85e925ada3070b8",
+        "punch_zoom.cuttransition": "5954b1e5e8f931a2bce3d15102f684347cba4fdef7448a5d16add8ba1b00c33a",
+        "radial_wipe.cuttransition": "f1cb108c6bf3d990380eb6bc8d9e7aa2a1bb85291d80e3c13046c0464de363a2",
+        "shake_ii.cuttransition": "f9c83b434139e9be5cb5238ae6918c36644aa9b106754b5ed05aa198dcd379da",
+        "smooth_push.cuttransition": "1ce3bb3bdc353b87ffad19e9d03dc53007816de4e7e8e136730060d139bac349",
+        "soft_flash.cuttransition": "05f8b2648e1608fde6e7383e475d460771c746a8a540debd909cfbeaa2dd5920",
+        "spin_blur.cuttransition": "61d9cdbb5eac72a4caeffcf823b4a1d4d326136395c413ded84196048d2c393f",
+        "split_rush.cuttransition": "45ac562cdafb409266f38bc0a1b482e7507b1dcbb2687ffc6806d1156371a1ed",
+        "studio_bands.cuttransition": "85dfab5b4819be87df0f34347d741e7bf6b5cb9947daddfb14408b7b5a8c192c",
+        "studio_bites.cuttransition": "74180e20ef4044d5b8f822dddba954c485d1e32da8f6a7247d6cdedaad0ebd3a",
+        "studio_iris.cuttransition": "0c31eb3b2be31e6d6a4a9b82f89e7418b617a4f662d1cf5629df9b21cc3d8252",
+        "studio_mouse_bite.cuttransition": "4881a850508ebf9eaf911e42aeeb476aef81c8ad60ad451a8cb082a427dc139e",
+        "vertical_blur.cuttransition": "0c1aa10e9f6b9534151e284af7c31b589aeb64f6237b76ec64d31e391bb9311f",
+        "whip_pan.cuttransition": "5fbc60d558482933c3e76a50cbaa26ddfec836f4116b4b3e02b9cfa95d0f58a7",
+        "whip_vertical.cuttransition": "0db8709e2167991130925dc2e0cc84310715f6faa3cb844301cd94ece589e268",
+        "white_flash.cuttransition": "5cfe88379f1b60f4bab1a222cf6d75ed586092b0dd440e23058a0856f2d36580",
+        "zoom_pull.cuttransition": "2af5416da1aa78d9d335bc435f43c8f36467a1da369a0aabc0f93de395df578d"
+      }
+    },
+    "timing_contract": {
+      "fps": [
+        24,
+        25,
+        30,
+        50,
+        60
+      ],
+      "durations_us": [
+        80000,
+        800000,
+        2400000,
+        10000000
+      ],
+      "alignments": [
+        "before",
+        "center",
+        "after"
+      ],
+      "cases": 60
+    },
+    "replacement_undo_redo": true,
+    "timeline_alignments": {
+      "before": 400000,
+      "center": 400000,
+      "after": 400000
+    },
+    "save_reopen": true,
+    "package_failure_isolation": true,
+    "native_backend": "cutdeck_cpp_cpu_abi8",
+    "render_sequences": {
+      "frames": 602,
+      "renderers": [
+        "fallback",
+        "native"
+      ]
+    },
+    "endpoint_fast_path": true,
+    "frame_step_loop_seek": "precomputed_random_access",
+    "playback_fps": {
+      "24": 24,
+      "25": 25,
+      "30": 30,
+      "50": 50,
+      "60": 60
+    },
+    "v325_architecture": {
+      "live_path": "lossless_transition_bridges",
+      "python_frame_swap_during_play": false,
+      "bridge_schema": 9,
+      "deterministic_cfr": "down+round+post-trim",
+      "vsync_passthrough": true,
+      "paint_ack": true,
+      "presentation_timer": "adaptive_single_shot",
+      "intentional_frame_drop": false,
+      "family_cards": 18,
+      "full_transition_workspace": true
+    },
+    "lossless_bridge_live_pipeline": true,
+    "preview_export_frame_parity": true,
+    "windows_binaries": {
+      "abi8_sha256": "ba49c1e5898d7688a8da224bfb9ebe7ddc6119734a6fd5f86834f1fea36e01cd",
+      "d3d11_helper_sha256": "426654824b16c1f3d94599da426867197929239f04fca59003c0ccf569fddd96",
+      "cpu_force_switch": "CUTDECK_TRANSITION_GPU=cpu"
+    },
+    "mixed_codec_export": {
+      "inputs": [
+        "H.264 320x180 25fps",
+        "H.265 640x360 30fps"
+      ],
+      "output": "H.264 640x360 25fps",
+      "duration_s": 4.0,
+      "frames_checked_around_cut": 20
+    },
+    "python_compile": true
+  },
+  "manual_windows_matrix": [
+    "D3D11 matériel non exécutable sur cet hôte non-Windows.",
+    "WARP non exécutable sur cet hôte non-Windows.",
+    "Répéter VALIDATION_V32_WINDOWS.cmd sur plusieurs PC Windows (Intel/AMD/NVIDIA si disponibles)."
+  ],
+  "status": "PASS_AUTOMATED"
+}

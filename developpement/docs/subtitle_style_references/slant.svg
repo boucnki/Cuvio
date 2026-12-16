@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="#8b8b8b"/>
+  <g transform="skewX(-12) rotate(-3 160 90)" font-family="Arial Narrow, Arial, sans-serif" font-weight="900" text-anchor="middle" stroke="#1b1b1b" stroke-width="7" paint-order="stroke">
+    <text x="160" y="79" fill="#ff4c32" font-size="31">NARROW SLANT</text>
+    <text x="160" y="124" fill="#ffd829" font-size="39">SUBTITLES</text>
+  </g>
+</svg>

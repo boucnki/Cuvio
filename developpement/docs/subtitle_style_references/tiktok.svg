@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="#8b8b8b"/>
+  <rect x="32" y="30" width="256" height="120" rx="24" fill="#fff"/>
+  <text x="160" y="82" text-anchor="middle" fill="#121212" font-family="Arial, sans-serif" font-size="35" font-weight="900">TikTok Style</text>
+  <text x="160" y="123" text-anchor="middle" fill="#121212" font-family="Arial, sans-serif" font-size="35" font-weight="900">Subtitles</text>
+</svg>

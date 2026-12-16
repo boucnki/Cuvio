@@ -1,0 +1,14 @@
+voix_3_personnes.wav : dialogue de synthèse (30 s, 16 kHz mono, 3 voix Piper
+françaises : fr_FR-upmc-medium voix 0 et 1, fr_FR-tom-medium), avec un léger
+bruit de fond. voix_3_personnes.json : personne et temps de chaque mot.
+Sert au test de la reconnaissance des personnes (V0.13.3).
+
+voix_3_personnes_vlog.wav (V0.13.4) : autre dialogue de synthèse à 3 voix,
+rendu « comme un vlog » : une voix loin du micro (-9 dB, écho), intonation
+qui varie de ±5 % par phrase, bruit de fond à 15 dB, son de téléphone
+(100 Hz - 7 kHz), compression AAC 64 kb/s. L'ancienne version y trouvait
+4 personnes. voix_3_personnes_vlog.json : personne et temps de chaque mot.
+
+whisper_sante_mentale.json (V0.13.6) : segments et mots (temps, probabilité)
+rendus par Whisper large-v3 sur un vlog réel de Clément (1 min 30, français),
+tirés de son diagnostic. Sert à mesurer le découpage des sous-titres.

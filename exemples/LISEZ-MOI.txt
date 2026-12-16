@@ -1,0 +1,15 @@
+exemple-video.mp4 : 22 s de vidéo verticale (9:16) avec la voix ci-dessous.
+C'est la vidéo de « Aide › Ouvrir l'exemple » et de l'écran « Commencer » :
+un Short prêt à monter pour essayer couper (C), l'Assistant (silences,
+sous-titres, voix propre, volume), les marqueurs (M) et l'export (Ctrl+E).
+
+voix-a-nettoyer.wav : 30 s de dialogue (voix de synthèse) enregistrées « mal »
+exprès : souffle, ronflement électrique à 50 Hz, écho de pièce, voix faible.
+
+Pour essayer « Son de la voix » (Outils IA) :
+1. Importez ce fichier et posez-le sur la timeline, sélectionnez-le.
+2. « Analyser » : le ronflement est trouvé, avec le bruit de fond et l'écart
+   voix / bruit avant et après.
+3. « Appliquer la voix propre », lancez la lecture, puis alternez avec
+   « Écouter sans la voix propre » pour entendre la différence.
+4. « Égaliser le volume » : la voix monte à -16 LUFS.

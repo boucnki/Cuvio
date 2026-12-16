@@ -1,0 +1,12 @@
+{
+  "version": "0.4.5.32.5",
+  "status": "PASS_SINGLE_FLIGHT",
+  "requesters": 8,
+  "producer_count": 1,
+  "producer_peak": 1,
+  "cache": {
+    "entries": 1,
+    "bytes": 18
+  },
+  "errors": []
+}

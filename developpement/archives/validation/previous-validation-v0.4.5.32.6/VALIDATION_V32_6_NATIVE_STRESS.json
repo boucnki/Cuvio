@@ -1,0 +1,9 @@
+{
+  "version": "0.4.5.32.6",
+  "status": "PASS_NATIVE_STRESS",
+  "backend": "cutdeck_cpp_cpu_abi8",
+  "abi": 8,
+  "renders": 860,
+  "concurrent_burst": 86,
+  "errors": []
+}

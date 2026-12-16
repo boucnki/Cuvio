@@ -1,0 +1,8 @@
+build/
+__pycache__/
+*.pyc
+cuvio-build.log
+cuvio-install.log
+.ruff_cache/
+.pytest_cache/
+resources/default_keys.json

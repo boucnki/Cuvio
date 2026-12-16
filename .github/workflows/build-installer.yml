@@ -1,0 +1,32 @@
+# Cuvio : fabrique Cuvio-Setup-<version>.exe sur un PC Windows de GitHub, sans rien installer chez toi.
+# Chemin dans le depot : .github/workflows/build-installer.yml
+name: Fabriquer l'installateur
+on:
+  workflow_dispatch:        # bouton "Run workflow"
+  push:
+    tags: ["v*"]            # ou : git tag v1.0.0 && git push --tags
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire Cuvio-Setup.exe (build public, sans cles)
+        shell: pwsh
+        run: ./developpement/installateur/CONSTRUIRE_INSTALLATEUR.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cuvio-Setup
+          path: build/sortie/*
+      - name: Publier dans les Releases (si tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/sortie/*
+      - name: Journal en cas d'echec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cuvio-build-log
+          path: cuvio-build.log

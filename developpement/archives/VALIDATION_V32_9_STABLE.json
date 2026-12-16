@@ -1,0 +1,154 @@
+{
+  "version": "0.4.5.32.9",
+  "status": "PASS_STABLE_SELECTION",
+  "library": {
+    "visible": 10,
+    "families": 4,
+    "kinds": [
+      "cinema_shutter",
+      "crossfade",
+      "fade_black",
+      "fade_white",
+      "push",
+      "slide_down",
+      "slide_left",
+      "slide_right",
+      "slide_up",
+      "soft_dissolve"
+    ]
+  },
+  "creative_packages": 0,
+  "retired_migrations": {
+    "horizontal_blur": "crossfade",
+    "vertical_blur": "crossfade",
+    "shake_ii": "crossfade",
+    "whip_pan": "crossfade",
+    "zoom_pull": "crossfade",
+    "pixel_stretch": "crossfade",
+    "studio_mouse_bite": "crossfade",
+    "package_confetti_burst": "crossfade",
+    "package_balloon_flyby": "crossfade",
+    "film_burn": "crossfade",
+    "circle_reveal": "crossfade",
+    "studio_iris": "crossfade",
+    "spiral": "crossfade"
+  },
+  "deleted_item_crash_guard": true,
+  "startup": {
+    "video_prebuffer_frames": 1,
+    "audio_prebuffer_ms": 40,
+    "proxy_decode": "software"
+  },
+  "exports": {
+    "cinema_shutter": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "crossfade": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "fade_black": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 2
+    },
+    "fade_white": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 2
+    },
+    "push": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "slide_down": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "slide_left": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "slide_right": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "slide_up": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    },
+    "soft_dissolve": {
+      "duration_us": 4000000,
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "25/1"
+      },
+      "transition_window_frames": 33,
+      "max_identical_run": 1
+    }
+  }
+}

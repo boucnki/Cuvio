@@ -1,0 +1,144 @@
+{
+  "version": "0.4.5.32.9",
+  "status": "PASS_SEQUENTIAL_FRAME_PACER",
+  "simulated_stalls_ms": [
+    80,
+    200,
+    65
+  ],
+  "new_presenter": [
+    {
+      "fps": 24,
+      "expected_frames": 180,
+      "presented_frames": 180,
+      "duplicates": 0,
+      "gaps": 0,
+      "exact_sequence": true,
+      "late_rebases": 3,
+      "max_lateness_ms": 184.667,
+      "simulated_wall_seconds": 7.797
+    },
+    {
+      "fps": 25,
+      "expected_frames": 180,
+      "presented_frames": 180,
+      "duplicates": 0,
+      "gaps": 0,
+      "exact_sequence": true,
+      "late_rebases": 3,
+      "max_lateness_ms": 188.0,
+      "simulated_wall_seconds": 7.501
+    },
+    {
+      "fps": 30,
+      "expected_frames": 180,
+      "presented_frames": 180,
+      "duplicates": 0,
+      "gaps": 0,
+      "exact_sequence": true,
+      "late_rebases": 3,
+      "max_lateness_ms": 201.333,
+      "simulated_wall_seconds": 6.321
+    },
+    {
+      "fps": 50,
+      "expected_frames": 180,
+      "presented_frames": 180,
+      "duplicates": 0,
+      "gaps": 0,
+      "exact_sequence": true,
+      "late_rebases": 3,
+      "max_lateness_ms": 188.0,
+      "simulated_wall_seconds": 3.921
+    },
+    {
+      "fps": 60,
+      "expected_frames": 180,
+      "presented_frames": 180,
+      "duplicates": 0,
+      "gaps": 0,
+      "exact_sequence": true,
+      "late_rebases": 2,
+      "max_lateness_ms": 201.333,
+      "simulated_wall_seconds": 3.288
+    }
+  ],
+  "paint_ack_presenter": [
+    {
+      "fps": "24/1",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    },
+    {
+      "fps": "25/1",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    },
+    {
+      "fps": "30/1",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    },
+    {
+      "fps": "50/1",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    },
+    {
+      "fps": "60/1",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    },
+    {
+      "fps": "30000/1001",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    },
+    {
+      "fps": "60000/1001",
+      "painted_frames": 180,
+      "exact_sequence": true,
+      "duplicates": 0,
+      "gaps": 0
+    }
+  ],
+  "old_newest_due_reference": [
+    {
+      "fps": 24,
+      "presented_frames": 174,
+      "missing_frames": 6
+    },
+    {
+      "fps": 25,
+      "presented_frames": 174,
+      "missing_frames": 6
+    },
+    {
+      "fps": 30,
+      "presented_frames": 172,
+      "missing_frames": 8
+    },
+    {
+      "fps": 50,
+      "presented_frames": 165,
+      "missing_frames": 15
+    },
+    {
+      "fps": 60,
+      "presented_frames": 164,
+      "missing_frames": 16
+    }
+  ]
+}

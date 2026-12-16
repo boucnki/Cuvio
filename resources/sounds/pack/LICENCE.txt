@@ -1,0 +1,17 @@
+Pack de sons Cuvio (V0.17.3)
+
+1. Sons « kenney-… » : packs de Kenney (www.kenney.nl) — Impact Sounds,
+   Interface Sounds, UI Audio, Digital Audio, Sci-fi Sounds, Music Jingles,
+   Voiceover Pack. Licence : CC0 1.0 (domaine public), usage libre même
+   commercial, sans crédit obligatoire. Merci à Kenney : https://kenney.nl
+   https://creativecommons.org/publicdomain/zero/1.0/deed.fr
+
+2. Sons de synthèse : créés par Cuvio (developpement/dev/generer_pack_sons.py),
+   CC0 1.0, sans enregistrement tiers.
+
+3. Sons « meme-… » (rangés avec les autres sons) : sons de mèmes courants sur
+   Internet (cris, réactions, bruitages de jeux et d'applis, extraits courts).
+   Ils circulent partout et sont d'usage courant dans les montages, mais ils
+   ne sont PAS placés sous CC0 : leurs ayants droit d'origine ne sont pas
+   connus. Un extrait de musique ou de jeu peut, rarement, déclencher une
+   réclamation automatique sur une plateforme.

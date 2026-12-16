@@ -1,0 +1,10 @@
+LIBRARY "cutdeck_text_renderer"
+EXPORTS
+    cdtr_get_abi_version
+    cdtr_get_build_id
+    cdtr_get_capabilities
+    cdtr_create_context
+    cdtr_destroy_context
+    cdtr_context_get_backend
+    cdtr_measure_utf8
+    cdtr_render_bgra8
