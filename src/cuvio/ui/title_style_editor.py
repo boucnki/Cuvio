@@ -39,7 +39,7 @@ def rgba_list(color: QColor, alpha: float | None = None) -> list[float]:
 def paint_color_button(button: QPushButton, color: QColor) -> None:
     suffix = f" · {round(color.alphaF() * 100)} %" if color.alphaF() < 0.999 else ""
     button.setText(color.name().upper() + suffix)
-    foreground = "#111318" if color.lightnessF() > 0.62 else "white"
+    foreground = "#131118" if color.lightnessF() > 0.62 else "white"
     button.setStyleSheet(
         f"QPushButton {{ background: {color.name()}; color: {foreground}; "
         "border: 1px solid #667187; border-radius:4px; padding:3px 6px; }"
@@ -69,14 +69,14 @@ class CollapsibleSection(QWidget):
         self.header.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.header.setStyleSheet(
             "QToolButton { text-align:left; padding:7px 8px; font-weight:700;"
-            "color:#e8eef8; background:#1a2331; border:1px solid #2f3b4e;"
+            "color:#e8eef8; background:#1f1932; border:1px solid #362e4f;"
             "border-radius:5px; }"
-            "QToolButton:checked { background:#1f3150; border-color:#4f7fc4; }"
+            "QToolButton:checked { background:#2c204f; border-color:#7a4fc4; }"
         )
         self.body = QFrame()
         self.body.setObjectName("collapsibleBody")
         self.body.setStyleSheet(
-            "QFrame#collapsibleBody { border:1px solid #263142; border-top:0;"
+            "QFrame#collapsibleBody { border:1px solid #2d2543; border-top:0;"
             "border-bottom-left-radius:5px; border-bottom-right-radius:5px; }"
         )
         self.form = QFormLayout(self.body)

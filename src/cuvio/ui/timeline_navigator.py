@@ -76,7 +76,7 @@ class Overview(QWidget):
 
     def _background(self):
         pix = QPixmap(self.size())
-        pix.fill(QColor("#0d121b"))
+        pix.fill(QColor("#100d1b"))
         p = QPainter(pix)
         try:
             if self.duration:
@@ -108,8 +108,8 @@ class Overview(QWidget):
                 p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
                            "Vue d’ensemble" if self.width() >= 130 else "")
                 return
-            p.setBrush(QColor(160, 201, 255, 40))
-            p.setPen(QPen(QColor("#a3caff"), 1))
+            p.setBrush(QColor(191, 157, 251, 40))
+            p.setPen(QPen(QColor("#bf9dfb"), 1))
             p.drawRoundedRect(self._window(), 3, 3)
             x = min(self.width() - 1, max(1, self.position * self.width() / self.duration))
             p.setPen(QPen(QColor("#ff6378"), 2))
@@ -158,7 +158,7 @@ class TimelineNavigator(QWidget):
         self.time.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.time.setAccessibleName("Aller à un instant")
         self.time.setToolTip("Saisissez 90 ou 1:30, puis Entrée. Échap pour annuler.")
-        self.time.setStyleSheet("color:#a7cdff;background:#111b2b;border:1px solid #334661;"
+        self.time.setStyleSheet("color:#a7cdff;background:#18112b;border:1px solid #3e3262;"
                                 "padding:3px 4px;border-radius:4px;font-weight:600;")
         self.end = QLabel()
         self.end.setStyleSheet("color:#9aaac1;")

@@ -379,17 +379,17 @@ class TransitionPresetButton(QToolButton):
     def _preview_icon(kind: str):
         from PySide6.QtGui import QIcon
         pm = QPixmap(132, 62)
-        pm.fill(QColor("#10151d"))
+        pm.fill(QColor("#13101d"))
         painter = QPainter(pm)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = pm.rect().adjusted(2, 2, -2, -2)
         half = rect.width() // 2
         left = rect.adjusted(0, 0, -half, 0)
         right = rect.adjusted(half, 0, 0, 0)
-        painter.fillRect(left, QColor("#2e69ba"))
+        painter.fillRect(left, QColor("#612eba"))
         painter.fillRect(right, QColor("#b56a2c"))
         if kind == "fade_black":
-            painter.fillRect(rect.adjusted(rect.width()//3, 0, -rect.width()//3, 0), QColor("#050609"))
+            painter.fillRect(rect.adjusted(rect.width()//3, 0, -rect.width()//3, 0), QColor("#060509"))
         elif kind == "fade_white":
             painter.fillRect(rect.adjusted(rect.width()//3, 0, -rect.width()//3, 0), QColor("#f5f6f8"))
         elif kind == "soft_dissolve":
@@ -397,7 +397,7 @@ class TransitionPresetButton(QToolButton):
             painter.fillRect(rect.adjusted(rect.width()//4, 0, -rect.width()//4, 0), QColor("#8b68c7"))
             painter.setOpacity(1.0)
         elif kind.startswith("slide_"):
-            painter.fillRect(rect, QColor("#2e69ba"))
+            painter.fillRect(rect, QColor("#612eba"))
             moving = rect.adjusted(rect.width()//3, 4, -4, -4)
             painter.fillRect(moving, QColor("#b56a2c"))
             painter.setPen(QPen(QColor("#ffffff"), 2.2))
@@ -419,7 +419,7 @@ class TransitionPresetButton(QToolButton):
                 painter.drawLine(center.x(), center.y()+18, center.x()-7, center.y()+10)
                 painter.drawLine(center.x(), center.y()+18, center.x()+7, center.y()+10)
         elif kind == "circle_reveal":
-            painter.fillRect(rect, QColor("#2e69ba"))
+            painter.fillRect(rect, QColor("#612eba"))
             painter.setBrush(QColor("#b56a2c"))
             painter.setPen(QPen(QColor("#f5e7d8"), 2))
             painter.drawEllipse(rect.center(), 22, 22)
@@ -459,8 +459,8 @@ class TransitionPresetButton(QToolButton):
             painter.drawEllipse(rect.adjusted(43, 14, -43, -14))
             painter.setOpacity(1.0)
         elif kind == "cinema_shutter":
-            painter.fillRect(rect.adjusted(0, 0, 0, -rect.height()*2//3), QColor("#050609"))
-            painter.fillRect(rect.adjusted(0, rect.height()*2//3, 0, 0), QColor("#050609"))
+            painter.fillRect(rect.adjusted(0, 0, 0, -rect.height()*2//3), QColor("#060509"))
+            painter.fillRect(rect.adjusted(0, rect.height()*2//3, 0, 0), QColor("#060509"))
             painter.setPen(QPen(QColor("#dce7f8"), 1.4))
             painter.drawLine(rect.left()+8, rect.center().y(), rect.right()-8, rect.center().y())
         elif kind == "light_sweep":
@@ -838,11 +838,11 @@ class ClipInspectorWidget(QWidget):
         self.tabs.setObjectName("inspectorTabs")
         self.tabs.strip.setStyleSheet(
             "QPushButton#wrappingTabButton{padding:5px 10px;border-radius:6px;"
-            "color:#aeb9ca;background:#1b2230;border:1px solid #2a3547;}"
-            "QPushButton#wrappingTabButton:hover{color:#ffffff;border-color:#3d5a8a;}"
-            "QPushButton#wrappingTabButton:checked{color:#ffffff;background:#2459a8;"
-            "border-color:#2f6cc8;}"
-            "QPushButton#wrappingTabButton:disabled{color:#566173;background:#151a23;}"
+            "color:#aeb9ca;background:#201a31;border:1px solid #312948;}"
+            "QPushButton#wrappingTabButton:hover{color:#ffffff;border-color:#4f3b8c;}"
+            "QPushButton#wrappingTabButton:checked{color:#ffffff;background:#5424a8;"
+            "border-color:#672fc8;}"
+            "QPushButton#wrappingTabButton:disabled{color:#5d5574;background:#181523;}"
         )
         self.tabs.setDocumentMode(True)
         self.tabs.tabBar().setExpanding(True)

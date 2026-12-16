@@ -938,7 +938,7 @@ class SubtitleWindow(QDialog):
         main_layout.addLayout(after)
         line = QWidget()
         line.setFixedHeight(1)
-        line.setStyleSheet("background:#2a3547;")
+        line.setStyleSheet("background:#312948;")
         main_layout.addWidget(line)
         main_layout.addWidget(self.style_gallery, 1)
         self.tabs.addTab(main, "Transcription et style")
@@ -1852,7 +1852,7 @@ class SubtitleWindow(QDialog):
         self.cueSpeakerRequested.emit(ids, speaker_id)
 
     def _paint_active_row(self) -> None:
-        active_color = QColor("#304f7a")
+        active_color = QColor("#433179")
         clear_color = QColor(Qt.GlobalColor.transparent)
         for row in range(self.table.rowCount()):
             for column in range(self.table.columnCount()):

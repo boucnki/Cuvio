@@ -6,7 +6,7 @@ from cuvio.claude_connector.web_audio import ClaudeWebAudio
 
 
 def test_version_and_list_changed():
-    assert mcp_server.SERVER_VERSION.startswith(("0.18", "0.19", "0.20", "0.21", "0.22", "0.23", "0.24", "1.0", "1.1"))
+    assert mcp_server.SERVER_VERSION.startswith(("0.18", "0.19", "0.20", "0.21", "0.22", "0.23", "0.24", "1.0", "1.1", "1.2"))
     reply = mcp_server.handle({"id": 1, "method": "initialize", "params": {}})
     assert reply["result"]["capabilities"]["tools"]["listChanged"] is True
 

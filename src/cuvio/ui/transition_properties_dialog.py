@@ -75,8 +75,8 @@ class EasingPreview(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = self.rect().adjusted(12, 10, -12, -12)
-        painter.fillRect(rect, QColor("#11161e"))
-        painter.setPen(QPen(QColor("#314055"), 1))
+        painter.fillRect(rect, QColor("#14111e"))
+        painter.setPen(QPen(QColor("#3a3056"), 1))
         painter.drawLine(rect.bottomLeft(), rect.bottomRight())
         painter.drawLine(rect.bottomLeft(), rect.topLeft())
         path = QPainterPath(QPointF(rect.left(), rect.bottom()))
@@ -108,7 +108,7 @@ class EasingPreview(QWidget):
                 QPointF(rect.right() - rect.width() * 0.28, rect.top()),
                 QPointF(rect.right(), rect.top()),
             )
-        painter.setPen(QPen(QColor("#79a9ff"), 2.2))
+        painter.setPen(QPen(QColor("#ac7efa"), 2.2))
         painter.drawPath(path)
 
 

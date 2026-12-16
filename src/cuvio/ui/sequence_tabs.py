@@ -32,10 +32,10 @@ class SequenceTabs(QWidget):
         self.tab_bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tab_bar.setStyleSheet(
             "QTabBar#sequenceTabBar::tab{padding:3px 12px;min-width:60px;max-width:220px;"
-            "color:#9fb0cb;background:#151b25;border:1px solid #273142;border-bottom:none;"
+            "color:#9fb0cb;background:#191525;border:1px solid #2d2643;border-bottom:none;"
             "border-top-left-radius:5px;border-top-right-radius:5px;margin-right:2px;}"
-            "QTabBar#sequenceTabBar::tab:selected{color:#eef4ff;background:#1f2a3b;"
-            "border-color:#3d5a8a;}"
+            "QTabBar#sequenceTabBar::tab:selected{color:#eef4ff;background:#261e3c;"
+            "border-color:#4f3b8c;}"
             "QTabBar#sequenceTabBar::tab:hover{color:#e8eefb;}"
         )
         self.add_button = QToolButton()

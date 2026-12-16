@@ -337,14 +337,14 @@ class ClipGraphicsItem(QGraphicsRectItem):
             1: "#7656d8",
             2: "#238b72",
             3: "#287f91",
-            4: "#336d9f",
+            4: "#5b339f",
         }
         selected_colors = {
             0: "#5d92fa",
             1: "#9579ef",
             2: "#36ae8e",
             3: "#3ca3b8",
-            4: "#4c91c9",
+            4: "#7a4cc9",
         }
         color = QColor(
             (selected_colors if self.isSelected() else base_colors).get(
@@ -537,7 +537,7 @@ class ClipGraphicsItem(QGraphicsRectItem):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor("#f2f5fb"))
         painter.drawRoundedRect(badge, 4, 4)
-        painter.setPen(QColor("#1d3f80"))
+        painter.setPen(QColor("#411d80"))
         painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, text)
         return width + 4.0
 
@@ -573,7 +573,7 @@ class ClipGraphicsItem(QGraphicsRectItem):
         if bounds.width() < 3 or bounds.height() < 3:
             return
         if self.waveform is None:
-            painter.setPen(QColor("#aac1eb"))
+            painter.setPen(QColor("#c2aaeb"))
             painter.setFont(QFont("Segoe UI", 7))
             painter.drawText(
                 bounds,
@@ -1178,7 +1178,7 @@ class CutGraphicsItem(QGraphicsRectItem):
                 self.rect(),
                 QColor(70, 143, 255, 58 if self.active else 34),
             )
-        color = QColor("#78adff" if self.active else "#52627a")
+        color = QColor("#ab7dfa" if self.active else "#52627a")
         painter.setPen(QPen(color, 2.0 if self.active else 1.0))
         painter.drawLine(QPointF(center, 1), QPointF(center, self.rect().height() - 1))
         if self.active or self.hovered:
@@ -1188,7 +1188,7 @@ class CutGraphicsItem(QGraphicsRectItem):
                 QPointF(center, 9),
                 QPointF(center - 4, 5),
             ])
-            painter.setBrush(QColor("#4f8cff"))
+            painter.setBrush(QColor("#9156f8"))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawPolygon(diamond)
 
@@ -1377,7 +1377,7 @@ class TimelineView(QGraphicsView):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setBackgroundBrush(QColor("#151922"))
+        self.setBackgroundBrush(QColor("#181522"))
         self.setAcceptDrops(True)
 
         self.project: Project | None = None
@@ -2067,8 +2067,8 @@ class TimelineView(QGraphicsView):
                 y,
                 scene_width,
                 max(12.0, self.track_step - 2.0),
-                QPen(QColor("#282f3b")),
-                QColor("#10141b"),
+                QPen(QColor("#2d283b")),
+                QColor("#13101b"),
             )
             lane.setZValue(0)
 
@@ -2086,8 +2086,8 @@ class TimelineView(QGraphicsView):
                 gap_y,
                 width,
                 _clip_height(self.track_step),
-                QPen(QColor("#3a414e"), 1),
-                QColor("#202631"),
+                QPen(QColor("#3f394e"), 1),
+                QColor("#242031"),
             )
             gap.setToolTip(
                 "Espace conservé — "
@@ -2302,7 +2302,7 @@ class TimelineView(QGraphicsView):
             x1 = area[1] / 1_000_000 * self.pixels_per_second
             painter.fillRect(
                 QRectF(x0, 30, x1 - x0, max(0.0, self._scene_height - 30)),
-                QColor(86, 140, 230, 22),
+                QColor(139, 86, 230, 22),
             )
         grid = self.project.timeline.beat_grid_us if self.project is not None else []
         if grid and getattr(self, "show_beats", True):
@@ -2336,12 +2336,12 @@ class TimelineView(QGraphicsView):
         if rect.top() > top + height:
             return
         painter.save()
-        painter.fillRect(QRectF(rect.left(), top, rect.width(), height), QColor("#1a1f28"))
+        painter.fillRect(QRectF(rect.left(), top, rect.width(), height), QColor("#1d1a28"))
         area = self.project.timeline.work_area if self.project is not None else None
         if area is not None:
             x0 = area[0] / 1_000_000 * self.pixels_per_second
             x1 = area[1] / 1_000_000 * self.pixels_per_second
-            painter.fillRect(QRectF(x0, top, x1 - x0, height), QColor(86, 140, 230, 120))
+            painter.fillRect(QRectF(x0, top, x1 - x0, height), QColor(139, 86, 230, 120))
             painter.setPen(QPen(QColor("#f5c542"), 2))
             for x in (x0, x1):
                 painter.drawLine(QPointF(x, top), QPointF(x, top + height))
@@ -2351,11 +2351,11 @@ class TimelineView(QGraphicsView):
         step = ruler_step_seconds(self.pixels_per_second)
         for second in range(start_second - start_second % step, end_second + 1, step):
             x = second * self.pixels_per_second
-            painter.setPen(QPen(QColor("#465064"), 1))
+            painter.setPen(QPen(QColor("#4d4565"), 1))
             painter.drawLine(QPointF(x, top + 20), QPointF(x, top + height))
             painter.setPen(QColor("#9aa5b7"))
             painter.drawText(QPointF(x + 4, top + 15), format_time(second * 1_000_000))
-        painter.setPen(QPen(QColor("#2a3342"), 1))
+        painter.setPen(QPen(QColor("#302943"), 1))
         painter.drawLine(QPointF(rect.left(), top + height), QPointF(rect.right(), top + height))
         # V0.14.4 : marqueurs (chapitres) dans la règle, avec leur nom.
         if self.project is not None and getattr(self.project, "markers", None):
@@ -3090,7 +3090,7 @@ class TimelineView(QGraphicsView):
         item = scene.addRect(
             start / 1_000_000 * self.pixels_per_second, y,
             (end - start) / 1_000_000 * self.pixels_per_second, _clip_height(self.track_step),
-            QPen(QColor("#4da3ff"), 2, Qt.PenStyle.DashLine), QColor(77, 163, 255, 45),
+            QPen(QColor("#9054f8"), 2, Qt.PenStyle.DashLine), QColor(144, 84, 248, 45),
         )
         item.setZValue(3)
         item.setToolTip("Espace sélectionné — Suppr pour ramener le clip suivant")
@@ -3259,7 +3259,7 @@ class TrackControlsWidget(QWidget):
             row = QWidget()
             row.setFixedHeight(row_height)
             row.setStyleSheet(
-                "background:#10141b; border:1px solid #282f3b; border-radius:6px;"
+                "background:#13101b; border:1px solid #2d283b; border-radius:6px;"
             )
             row_layout = QHBoxLayout(row) if inline else QVBoxLayout(row)
             if inline:
@@ -3313,11 +3313,11 @@ class TrackControlsWidget(QWidget):
                 button.setFixedSize(*((14, 14) if inline else (18, 18) if compact else (20, 21)))
                 button.setAccessibleName(tooltip)
                 button.setToolTip(tooltip)
-                checked_bg = "#7656d8" if field == "graphic" else "#486fcb"
-                checked_border = "#a58af3" if field == "graphic" else "#7297ed"
+                checked_bg = "#7656d8" if field == "graphic" else "#7848cb"
+                checked_border = "#a58af3" if field == "graphic" else "#9f72ed"
                 button.setStyleSheet(
-                    "QPushButton{border:1px solid #394253;border-radius:4px;"
-                    "background:#1b212b;font-size:8pt;padding:0;}"
+                    "QPushButton{border:1px solid #3f3854;border-radius:4px;"
+                    "background:#1f1b2b;font-size:8pt;padding:0;}"
                     f"QPushButton:checked{{background:{checked_bg};border-color:{checked_border};color:white;}}"
                 )
                 button.toggled.connect(
@@ -3637,10 +3637,10 @@ class TimelinePanel(QWidget):
         self.tool_corner = QWidget(self.track_controls_scroll)
         self.tool_corner.setObjectName("timelineToolCorner")
         self.tool_corner.setStyleSheet(
-            "#timelineToolCorner{background:#131924;}"
-            "#timelineToolCorner QToolButton{color:#e8eefb;background:#253047;"
-            "border:1px solid #3a4a66;border-radius:5px;font-weight:700;}"
-            "#timelineToolCorner QToolButton:hover{background:#34507e;}"
+            "#timelineToolCorner{background:#171324;}"
+            "#timelineToolCorner QToolButton{color:#e8eefb;background:#2d2448;"
+            "border:1px solid #443967;border-radius:5px;font-weight:700;}"
+            "#timelineToolCorner QToolButton:hover{background:#46347e;}"
         )
         corner_layout = QHBoxLayout(self.tool_corner)
         corner_layout.setContentsMargins(4, 3, 4, 3)

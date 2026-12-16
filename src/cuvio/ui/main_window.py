@@ -4845,10 +4845,17 @@ class MainWindow(QMainWindow):
         self._update_controller.check_on_startup()
 
     def _show_about(self) -> None:
-        QMessageBox.about(
-            self,
-            "À propos de Cuvio",
-            f"<b>Cuvio V{__version__}</b><br><br>"
+        box = QMessageBox(self)
+        box.setWindowTitle("À propos de Cuvio")
+        logo = Path(__file__).resolve().parents[3] / "resources" / "icons" / "cuvio.png"
+        if logo.is_file():
+            from PySide6.QtGui import QPixmap
+            box.setIconPixmap(QPixmap(str(logo)).scaled(
+                84, 84, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setText(
+            f"<b style='font-size:15pt'>Cuvio</b> <span style='color:#7B16FF'>●</span> "
+            f"V{__version__}<br><br>"
             "Éditeur vidéo rapide pour les vlogs et les vidéos web.<br>"
             "Timeline multipiste, superposition composée, transformations et "
             "fondus vidéo/audio, suppression normale ou avec raccordement, "
@@ -4857,8 +4864,8 @@ class MainWindow(QMainWindow):
             "formes d’onde, inspecteur de clip, "
             "volume et muet, sélection "
             "multiple, copier/coller, annuler/rétablir, sauvegarde automatique "
-            "et export MP4 H.264 accéléré.",
-        )
+            "et export MP4 H.264 accéléré.")
+        box.exec()
 
     # -- V0.10.0 : effets -------------------------------------------------
 

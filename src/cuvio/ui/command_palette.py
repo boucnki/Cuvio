@@ -28,7 +28,7 @@ class _RowDelegate(QStyledItemDelegate):
         painter.save()
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         if selected:
-            painter.fillRect(option.rect, QColor("#244f9b"))
+            painter.fillRect(option.rect, QColor("#50249b"))
         grey = index.data(Qt.ItemDataRole.ForegroundRole)
         painter.setPen(grey.color() if grey is not None and not selected else QColor("#e8eefb"))
         rect = option.rect.adjusted(10, 0, -10, 0)
@@ -52,12 +52,12 @@ class CommandPalette(QDialog):
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self.setMinimumWidth(560)
         self.setStyleSheet(
-            "CommandPalette{background:#141a24;border:1px solid #33425a;border-radius:10px;}"
-            "QLineEdit{background:#0d1119;border:1px solid #2a3547;border-radius:6px;"
+            "CommandPalette{background:#181424;border:1px solid #3c325b;border-radius:10px;}"
+            "QLineEdit{background:#100d19;border:1px solid #312948;border-radius:6px;"
             "padding:8px 10px;font-size:11pt;}"
             "QListWidget{background:transparent;border:none;outline:0;}"
             "QListWidget::item{padding:6px 8px;border-radius:5px;}"
-            "QListWidget::item:selected{background:#244f9b;}"
+            "QListWidget::item:selected{background:#50249b;}"
         )
         self.edit = QLineEdit()
         self.edit.setPlaceholderText("Que veux-tu faire ?  (ex. exporter, couper, sous-titres…)")

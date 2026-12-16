@@ -43,8 +43,8 @@ class _ToolTile(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setStyleSheet(
-            "QPushButton{background:#191f2b;border:1px solid #303a4b;border-radius:7px;}"
-            "QPushButton:hover,QPushButton:focus{background:#222f43;border-color:" + color + ";}"
+            "QPushButton{background:#1d192b;border:1px solid #362f4c;border-radius:7px;}"
+            "QPushButton:hover,QPushButton:focus{background:#2a2144;border-color:" + color + ";}"
         )
         self.label = QLabel(title)
         self.label.setStyleSheet("font-weight:600; color:#edf3ff; background:transparent;")
@@ -103,7 +103,7 @@ class _CollapsibleTool(QWidget):
         self.back_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.back_button.setStyleSheet(
             "QPushButton#aiToolBack { text-align: left; padding: 5px 8px; border: none; "
-            "color: #9fc0ff; background: transparent; font-weight: 600; }"
+            "color: #bf9dfb; background: transparent; font-weight: 600; }"
             "QPushButton#aiToolBack:hover { color: #e8eefb; text-decoration: underline; }"
         )
         self.back_button.clicked.connect(lambda: self.header.setChecked(False))
@@ -118,8 +118,8 @@ class _CollapsibleTool(QWidget):
         self.body = QFrame()
         self.body.setObjectName("collapsibleToolBody")
         self.body.setStyleSheet(
-            "#collapsibleToolBody { border: 1px solid #2c3647; border-radius: 7px; "
-            "background: #111722; }"
+            "#collapsibleToolBody { border: 1px solid #322b48; border-radius: 7px; "
+            "background: #151122; }"
         )
         self.body_layout = QVBoxLayout(self.body)
         self.body_layout.setContentsMargins(11, 11, 11, 12)
@@ -231,7 +231,7 @@ class AIPanelWidget(QWidget):
         self.selection_label.setWordWrap(True)
         self.selection_label.setObjectName("aiStatusLabel")
         self.selection_label.setStyleSheet(
-            "padding: 7px 9px; border-radius: 5px; background: #171d27; color: #b8c4d8;"
+            "padding: 7px 9px; border-radius: 5px; background: #1b1727; color: #b8c4d8;"
         )
         self.selection_label.setTextFormat(Qt.TextFormat.PlainText)
         self.selection_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -251,9 +251,9 @@ class AIPanelWidget(QWidget):
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setStyleSheet(
-                "QPushButton{padding:4px 2px;background:#1a222f;color:#afbdd2;border:1px solid transparent;}"
-                "QPushButton:hover{border-color:#495f7e;}"
-                "QPushButton:checked{background:#253e64;color:#e4efff;border-color:#416ba3;}")
+                "QPushButton{padding:4px 2px;background:#1f1930;color:#afbdd2;border:1px solid transparent;}"
+                "QPushButton:hover{border-color:#56487f;}"
+                "QPushButton:checked{background:#3c2564;color:#e4efff;border-color:#416ba3;}")
             button.setChecked(number == 0)
             row.addWidget(button, 1)
             self.categories.addButton(button, number)
@@ -283,7 +283,7 @@ class AIPanelWidget(QWidget):
         self.silence_section = _CollapsibleTool(
             "Silences",
             "Détecter les pauses puis les accélérer ou les retirer après prévisualisation.",
-            "#4f8cff",
+            "#9156f8",
         )
         self.scene_section = _CollapsibleTool(
             "Détection de scènes",
@@ -375,8 +375,8 @@ class AIPanelWidget(QWidget):
             "border-radius: 7px; padding: 8px 11px; text-align: left; "
             "background: #17251f; color: #effff7; font-weight: 650; }"
             "QPushButton:hover { background: #20352c; }"
-            "QPushButton:disabled { color: #718096; border-color: #3b4556; "
-            "background: #171e2a; }"
+            "QPushButton:disabled { color: #718096; border-color: #413a57; "
+            "background: #1c172a; }"
         )
         self.audio_enhance_button.clicked.connect(self._request_audio_enhancement)
         content_layout.addWidget(self.audio_enhance_button)
@@ -460,7 +460,7 @@ class AIPanelWidget(QWidget):
         results_layout = QVBoxLayout(self.silence_results_group)
         results_layout.setContentsMargins(0, 4, 0, 0)
         results_title = QLabel("RÉSULTATS")
-        results_title.setStyleSheet("color: #78a7ff; font-weight: 700; font-size: 9pt;")
+        results_title.setStyleSheet("color: #ab7dfa; font-weight: 700; font-size: 9pt;")
         results_layout.addWidget(results_title)
         self.summary_label = QLabel(
             "L’analyse affichera ici les passages proposés."
@@ -473,10 +473,10 @@ class AIPanelWidget(QWidget):
         self.proposal_list.setSpacing(1)
         self.proposal_list.setAlternatingRowColors(False)
         self.proposal_list.setStyleSheet(
-            "QListWidget { background: #0f1520; border: 1px solid #334155; }"
+            "QListWidget { background: #130f20; border: 1px solid #3b3256; }"
             "QListWidget::item { color: #eef4ff; padding: 7px 6px; "
-            "border-bottom: 1px solid #263244; }"
-            "QListWidget::item:selected { background: #315fa8; color: white; }"
+            "border-bottom: 1px solid #2d2545; }"
+            "QListWidget::item:selected { background: #5d31a8; color: white; }"
         )
         self.proposal_list.itemChanged.connect(self._selection_updated)
         self.proposal_list.itemClicked.connect(self._seek_to_item)
@@ -602,9 +602,9 @@ class AIPanelWidget(QWidget):
         self.scene_list.setMaximumHeight(260)
         self.scene_list.setSpacing(1)
         self.scene_list.setStyleSheet(
-            "QListWidget { background: #0f1520; border: 1px solid #334155; }"
+            "QListWidget { background: #130f20; border: 1px solid #3b3256; }"
             "QListWidget::item { color: #eef4ff; padding: 6px; "
-            "border-bottom: 1px solid #263244; }"
+            "border-bottom: 1px solid #2d2545; }"
             "QListWidget::item:selected { background: #24748a; color: white; }"
         )
         self.scene_list.itemChanged.connect(self._scene_selection_updated)
@@ -1060,7 +1060,7 @@ class AIPanelWidget(QWidget):
         self.cutout_remove = QPushButton("Retirer le détourage")
         self.cutout_remove.clicked.connect(lambda: self.cutoutRemoveRequested.emit(self._clip_id))
         layout.addWidget(self.cutout_remove)
-        self._cutout_colour = "#101418"
+        self._cutout_colour = "#121018"
         self._cutout_loading = False
         # Un seul Ctrl+Z par réglage : la valeur part 0,4 s après la dernière flèche.
         self._cutout_timer = QTimer(self)
@@ -1702,7 +1702,7 @@ class AIPanelWidget(QWidget):
                 item.setCheckState(Qt.CheckState.Checked)
                 item.setForeground(QBrush(QColor("#eef4ff")))
                 item.setBackground(
-                    QBrush(QColor("#182231" if index % 2 else "#111927"))
+                    QBrush(QColor("#1e1732" if index % 2 else "#161028"))
                 )
                 item.setToolTip(
                     f"Niveau moyen : {proposal.average_db:.1f} dB\n"

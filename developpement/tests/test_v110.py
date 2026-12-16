@@ -16,7 +16,7 @@ INST = ROOT / "developpement" / "installateur"
 
 def test_version():
     import cuvio
-    assert cuvio.__version__ == "1.1.0"
+    assert cuvio.__version__.startswith(("1.1", "1.2"))
 
 
 def test_every_temporary_directory_tolerates_locked_files():

@@ -56,11 +56,11 @@ class GuidedTour(QWidget):
         self.bubble = QFrame(self)
         self.bubble.setObjectName("tourBubble")
         self.bubble.setStyleSheet(
-            "QFrame#tourBubble{background:#1a2331;border:1px solid #4f7fc4;border-radius:10px;}"
+            "QFrame#tourBubble{background:#1f1932;border:1px solid #7a4fc4;border-radius:10px;}"
             "QLabel{border:none;}"
-            "QPushButton{padding:5px 12px;border-radius:6px;background:#22304a;"
-            "border:1px solid #3d5a8a;color:#eef4ff;}"
-            "QPushButton#tourNext{background:#244f9b;border-color:#2f6cc8;font-weight:650;}"
+            "QPushButton{padding:5px 12px;border-radius:6px;background:#2c214b;"
+            "border:1px solid #4f3b8c;color:#eef4ff;}"
+            "QPushButton#tourNext{background:#50249b;border-color:#672fc8;font-weight:650;}"
         )
         self.counter = QLabel("")
         self.counter.setStyleSheet("color:#8796ad;")
@@ -191,9 +191,9 @@ class GuidedTour(QWidget):
             spot = QPainterPath()
             spot.addRoundedRect(hole.toRectF() if hasattr(hole, "toRectF") else hole, 8, 8)
             veil = veil.subtracted(spot)
-        painter.fillPath(veil, QColor(6, 9, 14, 175))
+        painter.fillPath(veil, QColor(8, 6, 14, 175))
         if not hole.isNull():
-            painter.setPen(QPen(QColor("#5e91ef"), 2))
+            painter.setPen(QPen(QColor("#935eef"), 2))
             painter.drawRoundedRect(hole, 8, 8)
 
     # -- clavier et redimensionnement ------------------------------------------------------

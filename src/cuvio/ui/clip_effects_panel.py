@@ -31,7 +31,7 @@ class _EffectRow(QFrame):
         self.effect_id = effect_id
         self.setObjectName("effectRow")
         self.setStyleSheet(
-            "#effectRow{background:#151b25;border:1px solid #2a3547;border-radius:6px;}"
+            "#effectRow{background:#191525;border:1px solid #312948;border-radius:6px;}"
             "#effectRow QCheckBox, #effectRow QLabel{color:#dfe7f3;background:transparent;}"
         )
         layout = QGridLayout(self)

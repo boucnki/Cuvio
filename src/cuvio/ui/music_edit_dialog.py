@@ -35,7 +35,7 @@ from cuvio.services.music_edit import (
     analyze_rush, footage_advice, format_seconds, plan_music_edit, reassign_shot, shift_cut,
 )
 
-RUSH_COLORS = ("#5e91ef", "#4ecf91", "#f5c76b", "#e8677f", "#a77af5", "#35c8df", "#ff8a3d",
+RUSH_COLORS = ("#935eef", "#4ecf91", "#f5c76b", "#e8677f", "#a77af5", "#35c8df", "#ff8a3d",
                "#43c59e")
 
 # Analyses gardées pendant la session (clé : chemin, taille, date).
@@ -195,7 +195,7 @@ class PlanStrip(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        painter.fillRect(rect, QColor("#111722"))
+        painter.fillRect(rect, QColor("#151122"))
         music = self.music
         if music is None or music.duration_s <= 0:
             painter.setPen(QColor("#6f7f98"))
@@ -214,7 +214,7 @@ class PlanStrip(QWidget):
         first = int(np.ceil(t0 / step) * step)
         for second in range(first, int(t1) + 1, step):
             x = x_of(second)
-            painter.setPen(QColor("#3a4558"))
+            painter.setPen(QColor("#413959"))
             painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.top() + 4))
             painter.setPen(QColor("#8a97ad"))
             painter.drawText(QPointF(x + 2, rect.top() + 11), format_seconds(second))
@@ -226,7 +226,7 @@ class PlanStrip(QWidget):
             end = sections[index + 1][0] if index + 1 < len(sections) else t1
             x0, x1 = x_of(max(t0, start)), x_of(min(t1, end))
             tint = {"Fort": QColor(239, 94, 120, 60), "Montée": QColor(245, 197, 66, 50)}.get(
-                name, QColor(94, 145, 239, 40))
+                name, QColor(147, 94, 239, 40))
             painter.fillRect(QRectF(x0, top, max(1.0, x1 - x0), 12), tint)
             painter.setPen(QColor("#c9d3e3"))
             if x1 - x0 > 34:

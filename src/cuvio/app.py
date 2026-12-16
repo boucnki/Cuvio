@@ -192,6 +192,7 @@ def main() -> int:
         )
         return 2
 
+    splash = _show_splash(app)
     from cuvio.ui.main_window import MainWindow
 
     icon = QIcon()
@@ -210,6 +211,8 @@ def main() -> int:
     if window_icon is not None:
         window.setWindowIcon(window_icon)  # icône de la barre des tâches
     window.show()
+    if splash is not None:
+        splash.finish(window)
     # V1.1.0 : avis de mise à jour (version installée), 8 s après l'ouverture, sans bloquer.
     try:
         from PySide6.QtCore import QTimer
@@ -225,6 +228,28 @@ def main() -> int:
     watchdog.stop()
     diagnostic_log("session_end", exit_code=result)
     return result
+
+
+def _show_splash(app):
+    """V1.2.0 : écran de démarrage Cuvio pendant le chargement (logo, encre et violet)."""
+    try:
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QColor, QPixmap
+        from PySide6.QtWidgets import QSplashScreen
+
+        path = _resource_root() / "icons" / "cuvio-splash.png"
+        if not path.is_file() or os.environ.get("CUVIO_NO_SPLASH") == "1":
+            return None
+        pixmap = QPixmap(str(path)).scaledToWidth(
+            640, Qt.TransformationMode.SmoothTransformation)
+        splash = QSplashScreen(pixmap)
+        splash.showMessage(f"V{__version__}", Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignRight,
+                           QColor("#A99FC0"))
+        splash.show()
+        app.processEvents()
+        return splash
+    except Exception:  # noqa: BLE001 - décoratif : ne doit jamais empêcher de démarrer
+        return None
 
 
 def _probe_audio_output(app) -> None:

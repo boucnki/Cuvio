@@ -36,7 +36,7 @@ SETTING_FOLDER = "sons/dossier"
 SETTING_CATEGORY = "sons/categorie"
 SETTING_EFFECT = "sons/effet"
 
-ACCENT = QColor("#4c82ed")
+ACCENT = QColor("#874ced")
 PLAYING = QColor("#76e1d2")
 TEXT = QColor("#e8ebf2")
 MUTED = QColor("#8f99aa")
@@ -70,12 +70,12 @@ class _SoundDelegate(QStyledItemDelegate):
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
         if selected:
-            painter.fillRect(rect, QColor(76, 130, 237, 70))
+            painter.fillRect(rect, QColor(135, 76, 237, 70))
         elif hovered:
             painter.fillRect(rect, QColor(255, 255, 255, 14))
         playing = self.owner.playing_path == str(entry.path)
         wave = QRect(rect.left() + 6, rect.top() + 7, WAVE_WIDTH, rect.height() - 14)
-        painter.fillRect(wave, QColor(22, 28, 38, 235))
+        painter.fillRect(wave, QColor(26, 22, 38, 235))
         thumb = self.owner.thumbnail(entry) if entry.kind == "video" else None
         if thumb is not None:
             scaled = thumb.scaled(wave.size(), Qt.AspectRatioMode.KeepAspectRatio,
@@ -242,7 +242,7 @@ class _SoundList(QListWidget):
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setBrush(QColor(47, 111, 237, 220))
+        painter.setBrush(QColor(117, 47, 237, 220))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawRoundedRect(pixmap.rect(), 6, 6)
         painter.setPen(QColor("#ffffff"))

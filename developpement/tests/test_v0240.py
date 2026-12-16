@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_version_and_name():
-    assert cuvio.__version__.startswith(("1.0", "1.1"))
+    assert cuvio.__version__.startswith(("1.0", "1.1", "1.2"))
     assert (ROOT / "INSTALLER_CUVIO.bat").is_file() and (ROOT / "LANCER_CUVIO.bat").is_file()
     assert (ROOT / "run_cuvio.py").is_file()
     assert (ROOT / "resources" / "icons" / "cuvio.ico").is_file()

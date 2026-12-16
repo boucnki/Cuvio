@@ -108,8 +108,8 @@ class WordLayoutPreview(QWidget):
     def paintEvent(self, _event) -> None:  # noqa: D401 - Qt
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor("#2a3547"), 1.0))
-        painter.setBrush(QColor("#0d1119"))
+        painter.setPen(QPen(QColor("#312948"), 1.0))
+        painter.setBrush(QColor("#100d19"))
         painter.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
         if not self._words:
             painter.setPen(QColor("#6f7f98"))
@@ -121,14 +121,14 @@ class WordLayoutPreview(QWidget):
             first = rects.get(line[0])
             if first is None:
                 continue
-            painter.setPen(QColor("#4d5b73"))
+            painter.setPen(QColor("#564c74"))
             painter.drawText(QRectF(2, first.top(), _MARGIN + 6, first.height()),
                              Qt.AlignmentFlag.AlignCenter, str(number))
         for index, rect in rects.items():
             chosen = index == self._chosen
-            painter.setPen(QPen(QColor("#f2c94c") if chosen else QColor("#3a4a63"),
+            painter.setPen(QPen(QColor("#f2c94c") if chosen else QColor("#443964"),
                                 2.0 if chosen else 1.0))
-            painter.setBrush(QColor(242, 201, 76, 46) if chosen else QColor("#1b2535"))
+            painter.setBrush(QColor(242, 201, 76, 46) if chosen else QColor("#211a36"))
             painter.drawRoundedRect(rect, 6, 6)
             painter.setPen(QColor("#ffffff") if chosen else QColor("#dfe6f2"))
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, self._words[index])

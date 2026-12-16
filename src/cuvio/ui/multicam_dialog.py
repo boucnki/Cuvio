@@ -548,7 +548,7 @@ class AnglesView(QDialog):
         active = self.current_angle()
         for index, button in enumerate(self.buttons):
             button.setChecked(index == active)
-            button.setStyleSheet("QToolButton:checked { border: 3px solid #4c82ed; }")
+            button.setStyleSheet("QToolButton:checked { border: 3px solid #874ced; }")
         if self.busy or not self.ffmpeg:
             return
         angles = self.angles()

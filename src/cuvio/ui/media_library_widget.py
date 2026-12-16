@@ -221,10 +221,10 @@ class MediaLibraryWidget(QWidget):
         self.list_widget.setSpacing(6)
         self.list_widget.setUniformItemSizes(True)
         self.list_widget.setStyleSheet(
-            "QListWidget{background:#10141b;border:1px solid #282f3b;border-radius:6px;}"
-            "QListWidget::item{border:1px solid #28303c;border-radius:7px;padding:4px;"
-            "background:#171c25;color:#d9e1ef;}"
-            "QListWidget::item:selected{background:#244f9b;border-color:#5e91ef;color:white;}"
+            "QListWidget{background:#13101b;border:1px solid #2d283b;border-radius:6px;}"
+            "QListWidget::item{border:1px solid #2d283c;border-radius:7px;padding:4px;"
+            "background:#1a1725;color:#d9e1ef;}"
+            "QListWidget::item:selected{background:#50249b;border-color:#935eef;color:white;}"
         )
         self.list_widget.itemDoubleClicked.connect(self._add_item)
         self.list_widget.deleteRequested.connect(

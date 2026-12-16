@@ -28,7 +28,7 @@ from cuvio.services.export_queue import (
 )
 
 _STATUS_COLORS = {
-    WAITING: "#9aa5b7", RUNNING: "#7fb2ff", DONE: "#6fd08c",
+    WAITING: "#9aa5b7", RUNNING: "#af84fa", DONE: "#6fd08c",
     FAILED: "#ff7b7b", CANCELLED: "#9aa5b7",
 }
 

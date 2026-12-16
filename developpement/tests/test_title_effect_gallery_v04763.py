@@ -199,7 +199,7 @@ class TitleEffectGalleryV04763Tests(unittest.TestCase):
         self.assertIn('QGroupBox("Composition actuelle")', source)
         self.assertIn("QTabWidget()", source)
         self.assertIn("self._category_tabs.addTab(section, label)", source)
-        self.assertIn("background:#2459a8", source)
+        self.assertIn("background:#5424a8", source)
         self.assertIn("gallery.addWidget(card, index // 2, index % 2)", source)
         self.assertIn('QLabel("Vitesse")', source)
         self.assertIn('QLabel("Répétitions")', source)

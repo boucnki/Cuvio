@@ -11,7 +11,7 @@ INST = ROOT / "developpement" / "installateur"
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.0", "1.1"))
+    assert cuvio.__version__.startswith(("1.0", "1.1", "1.2"))
 
 
 def test_launcher_is_a_gui_pe_with_icon_and_sources():

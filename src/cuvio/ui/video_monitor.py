@@ -693,7 +693,7 @@ class FrameCanvas(QWidget):
         painter = QPainter(self)
         # A neutral slate around the sequence makes black letterboxing and a
         # vertical canvas clearly different from the application background.
-        painter.fillRect(self.rect(), QColor("#181d25"))
+        painter.fillRect(self.rect(), QColor("#1b1825"))
         if self._image is None or self._image.isNull():
             painter.setPen(QColor("#778196"))
             painter.drawText(
@@ -1105,7 +1105,7 @@ class FrameCanvas(QWidget):
         editor.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         editor.setStyleSheet(
             "QPlainTextEdit#titleInlineEditor{background:rgba(10,16,28,240);color:white;"
-            "border:2px solid #4f8cff;border-radius:4px;padding:2px;}")
+            "border:2px solid #9156f8;border-radius:4px;padding:2px;}")
         lines = max(1, str(title.text).count("\n") + 1)
         font = editor.font()
         font.setPixelSize(int(max(14, min(48, rect.height() / lines * 0.78))))
@@ -1175,7 +1175,7 @@ class FrameCanvas(QWidget):
                 names.append(media.filename)
         painter.save()
         if video:
-            painter.fillRect(target, QColor(28, 30, 36, 235))
+            painter.fillRect(target, QColor(30, 28, 36, 235))
             stripe = QPen(QColor("#f5c76b"), 6)
             painter.setPen(stripe)
             painter.drawRect(target.adjusted(3, 3, -3, -3))
@@ -1198,7 +1198,7 @@ class FrameCanvas(QWidget):
                              "\n".join(names) + "\n\nFichier › Retrouver les médias manquants…")
         else:
             band = target.adjusted(0, target.height() - 30, 0, 0)
-            painter.fillRect(band, QColor(28, 30, 36, 220))
+            painter.fillRect(band, QColor(30, 28, 36, 220))
             painter.setPen(QColor("#f5c76b"))
             painter.drawText(band, int(Qt.AlignmentFlag.AlignCenter),
                              "Son hors ligne : " + ", ".join(names))
@@ -2074,7 +2074,7 @@ class FrameCanvas(QWidget):
         )
         painter.drawRect(action_safe)
         painter.drawRect(title_safe)
-        center_pen = QPen(QColor(106, 166, 255, 105), 1.0, Qt.PenStyle.DotLine)
+        center_pen = QPen(QColor(162, 112, 249, 105), 1.0, Qt.PenStyle.DotLine)
         painter.setPen(center_pen)
         painter.drawLine(
             QPointF(frame.center().x(), frame.top()),
@@ -2173,7 +2173,7 @@ class FrameCanvas(QWidget):
                 painter.drawRect(area)
             if self._mask_edit:
                 # Poignées : on attrape le masque, pas le clip.
-                painter.setPen(QPen(QColor("#0d1119"), 1.0))
+                painter.setPen(QPen(QColor("#100d19"), 1.0))
                 painter.setBrush(colour)
                 for corner in (area.topLeft(), area.topRight(),
                                area.bottomRight(), area.bottomLeft()):
@@ -2190,14 +2190,14 @@ class FrameCanvas(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         color = QColor(
             "#f2c94c" if self._crop_mode and geometry.get("kind") == "clip"
-            else "#4f8cff"
+            else "#9156f8"
         )
         painter.setPen(QPen(color, 2.0))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPolygon(geometry["polygon"])
         if geometry.get("kind") == "subtitle":
             painter.setBrush(color)
-            painter.setPen(QPen(QColor("#0d1119"), 1.0))
+            painter.setPen(QPen(QColor("#100d19"), 1.0))
             for handle in geometry["corners"]:
                 painter.drawRect(QRectF(handle.x() - 4, handle.y() - 4, 8, 8))
             self._paint_subtitle_word(painter, geometry)
@@ -2210,7 +2210,7 @@ class FrameCanvas(QWidget):
             painter.drawLine(top_mid, geometry["rotate"])
             handles.append(geometry["rotate"])
         painter.setBrush(color)
-        painter.setPen(QPen(QColor("#0d1119"), 1.0))
+        painter.setPen(QPen(QColor("#100d19"), 1.0))
         for handle in handles:
             painter.drawRect(QRectF(handle.x() - 4, handle.y() - 4, 8, 8))
 
@@ -2340,7 +2340,7 @@ class FrameCanvas(QWidget):
             top = box.top() - metrics.height() - 10
         area = QRectF(left, top, width, metrics.height() + 4)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(13, 17, 25, 200))
+        painter.setBrush(QColor(16, 13, 25, 200))
         painter.drawRoundedRect(area, 4, 4)
         painter.setPen(QColor("#dfe6f2"))
         painter.drawText(area, Qt.AlignmentFlag.AlignCenter, hint)
@@ -2771,7 +2771,7 @@ class VideoMonitor(QWidget):
             "démarrer plus lentement et saccader sur une vidéo 4K."
         )
         self.proxy_progress.setStyleSheet(
-            "QProgressBar{background:#1b2230;border:1px solid #334054;border-radius:4px;"
+            "QProgressBar{background:#201a31;border:1px solid #3b3255;border-radius:4px;"
             "color:#dfe7f3;font-size:10px;text-align:center;}"
             "QProgressBar::chunk{background:#2f7d5b;border-radius:3px;}"
         )
@@ -2806,11 +2806,11 @@ class VideoMonitor(QWidget):
         self._loading = QFrame(self.video_canvas)
         self._loading.setObjectName("playbackLoading")
         self._loading.setStyleSheet(
-            "#playbackLoading{background:rgba(12,16,24,215);border:1px solid #3b4a63;"
+            "#playbackLoading{background:rgba(12,16,24,215);border:1px solid #453a64;"
             "border-radius:8px;}"
             "QLabel{color:#e8eef7;font-size:12px;background:transparent;}"
-            "QProgressBar{background:#1b2230;border:none;border-radius:3px;max-height:6px;}"
-            "QProgressBar::chunk{background:#4c8dff;border-radius:3px;}"
+            "QProgressBar{background:#201a31;border:none;border-radius:3px;max-height:6px;}"
+            "QProgressBar::chunk{background:#9053f8;border-radius:3px;}"
         )
         loading_layout = QVBoxLayout(self._loading)
         loading_layout.setContentsMargins(16, 10, 16, 12)

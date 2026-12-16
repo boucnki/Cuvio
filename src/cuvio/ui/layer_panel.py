@@ -123,7 +123,7 @@ class LayerPanel(QWidget):
         self.chroma_pick.setToolTip("Clique ensuite sur le fond, dans le lecteur")
         self.chroma_pick.clicked.connect(self.chromaPickRequested)
         key_row.addWidget(self.chroma_pick)
-        for label, value in (("Vert", "#00b140"), ("Bleu", "#0047bb")):
+        for label, value in (("Vert", "#00b140"), ("Bleu", "#4707b4")):
             button = QPushButton(label)
             button.setToolTip(f"Fond {label.lower()} standard")
             button.clicked.connect(lambda _=False, v=value: self._emit(
@@ -363,7 +363,7 @@ class LayerPanel(QWidget):
             row = QWidget()
             row.setObjectName("maskRow")
             row.setStyleSheet(
-                "#maskRow{background:#151b25;border:1px solid #2a3547;border-radius:6px;}"
+                "#maskRow{background:#191525;border:1px solid #312948;border-radius:6px;}"
                 "#maskRow QLabel, #maskRow QCheckBox{background:transparent;}"
             )
             grid = QGridLayout(row)

@@ -79,15 +79,15 @@ class LevelMeter(QWidget):
 
     def paintEvent(self, _event) -> None:  # noqa: N802 - Qt naming
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#0d121a"))
+        painter.fillRect(self.rect(), QColor("#100d1a"))
         top = 12.0
         area = QRectF(3.0, top, self.width() - 6.0, self.height() - top - 4.0)
         painter.fillRect(QRectF(3.0, 2.0, self.width() - 6.0, 7.0),
-                         QColor("#e5484d") if self._clipped else QColor("#2a3342"))
+                         QColor("#e5484d") if self._clipped else QColor("#302943"))
         width = (area.width() - 2.0) / 2.0
         for side in (0, 1):
             bar = QRectF(area.left() + side * (width + 2.0), area.top(), width, area.height())
-            painter.fillRect(bar, QColor("#161d29"))
+            painter.fillRect(bar, QColor("#1b1629"))
             level = self._rms[side]
             for low, high, color in ((MIN_DB, -12.0, "#3ccf7a"), (-12.0, -3.0, "#f2c94c"),
                                      (-3.0, 0.0, "#e5484d")):

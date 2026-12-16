@@ -242,7 +242,7 @@ class RulerTests(unittest.TestCase):
         app.processEvents()
         image = view.viewport().grab().toImage()
         band = image.pixelColor(400, 5)
-        self.assertEqual(band.name(), "#1a1f28")
+        self.assertEqual(band.name(), "#1d1a28")
         # Un clic dans la règle (haut de la vue) déplace la tête de lecture.
         self.assertLess(view._ruler_top() - view.mapToScene(0, 0).y(), 1)
         view.close()

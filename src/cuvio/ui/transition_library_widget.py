@@ -106,7 +106,7 @@ class TransitionPreview(QFrame):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         r = self.rect().adjusted(1, 1, -1, -1)
-        p.fillRect(r, QColor("#10151d"))
+        p.fillRect(r, QColor("#13101d"))
         sprite = transition_sprite(self.item.kind)
         if sprite is not None:
             # au repos : l'image du milieu (on voit l'effet) ; au survol : animé
@@ -121,12 +121,12 @@ class TransitionPreview(QFrame):
             x = r.left() + (r.width() - scaled.width()) // 2
             y = r.top() + (r.height() - scaled.height()) // 2
             p.drawPixmap(x, y, scaled)
-            p.setPen(QPen(QColor("#334156"), 1))
+            p.setPen(QPen(QColor("#3b3257"), 1))
             p.drawRect(r)
             p.end()
             return
         t = 0.5 - 0.5 * __import__("math").cos(self._phase * pi)
-        a, b = QColor("#315f9e"), QColor("#b96b35")
+        a, b = QColor("#59319e"), QColor("#b96b35")
         kind, cat = self.item.kind, self.item.category
 
         if cat == "Mouvement":
@@ -186,8 +186,8 @@ class TransitionPreview(QFrame):
             if "shutter" in kind:
                 p.fillRect(r, b)
                 bar = int(r.height() * (1 - t) / 2)
-                p.fillRect(r.left(), r.top(), r.width(), bar, QColor("#050609"))
-                p.fillRect(r.left(), r.bottom() - bar + 1, r.width(), bar, QColor("#050609"))
+                p.fillRect(r.left(), r.top(), r.width(), bar, QColor("#060509"))
+                p.fillRect(r.left(), r.bottom() - bar + 1, r.width(), bar, QColor("#060509"))
             elif "burn" in kind or "leak" in kind or "flare" in kind:
                 p.fillRect(r, a if t < 0.55 else b)
                 p.setBrush(QColor("#ff9b4a"))
@@ -230,7 +230,7 @@ class TransitionPreview(QFrame):
             p.setPen(QPen(QColor(255, 255, 255, 60), 1))
             for dx in (-8, 0, 8):
                 p.drawLine(r.left() + 8 + dx, r.center().y(), r.right() - 8 + dx, r.center().y())
-        p.setPen(QPen(QColor("#334156"), 1))
+        p.setPen(QPen(QColor("#3b3257"), 1))
         p.drawRect(r)
         p.end()
 

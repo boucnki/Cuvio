@@ -37,7 +37,7 @@ def _rgba(color: QColor, alpha: float = 1.0) -> list[float]:
 def _color_button(button: QPushButton, color: QColor) -> None:
     suffix = f" · {round(color.alphaF() * 100)} %" if color.alphaF() < 0.999 else ""
     button.setText(color.name().upper() + suffix)
-    foreground = "#111318" if color.lightnessF() > 0.62 else "white"
+    foreground = "#131118" if color.lightnessF() > 0.62 else "white"
     button.setStyleSheet(
         f"QPushButton {{ background: {color.name()}; color: {foreground}; "
         "border: 1px solid #667187; }"
@@ -367,7 +367,7 @@ class TitlePresetLibrary(QGroupBox):
     def _preview_icon(self, preset: TitlePreset) -> QIcon:
         style = TitleStyle.from_dict(preset.style)
         pixmap = QPixmap(184, 92)
-        pixmap.fill(QColor("#242b36"))
+        pixmap.fill(QColor("#282436"))
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         fill = QColor.fromRgbF(*style.fill_rgba)
@@ -475,10 +475,10 @@ def _animation_preview_pixmap(
     """Create a lightweight, readable illustration without animated widgets."""
 
     pixmap = QPixmap(144, 58)
-    pixmap.fill(QColor("#111722"))
+    pixmap.fill(QColor("#151122"))
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    color = QColor("#65a4ff" if active else "#8da3c7")
+    color = QColor("#9f6bf9" if active else "#8da3c7")
     faint = QColor(color)
     faint.setAlpha(70)
     painter.setPen(QPen(color, 2))
@@ -584,7 +584,7 @@ class _TitleAnimationCard(QFrame):
         self.active_badge = QLabel("ACTIF")
         self.active_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.active_badge.setStyleSheet(
-            "background:#2f73d9;color:white;border-radius:5px;"
+            "background:#6d2fd9;color:white;border-radius:5px;"
             "font-size:9px;font-weight:700;padding:1px 4px;"
         )
         heading.addWidget(self.name_label, 1)
@@ -602,8 +602,8 @@ class _TitleAnimationCard(QFrame):
         if direction:
             self._direction = direction
         self.active_badge.setVisible(self._active)
-        border = "#4f91ff" if self._active else "#334054"
-        background = "#18243a" if self._active else "#151b25"
+        border = "#9156f8" if self._active else "#3b3255"
+        background = "#20183a" if self._active else "#191525"
         self.setStyleSheet(
             f"QFrame#titleAnimationCard {{ background:{background}; border:1px solid {border}; "
             "border-radius:7px; }"
@@ -672,7 +672,7 @@ class TitleAnimationEditor(QGroupBox):
             summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
             summary.setMinimumHeight(34)
             summary.setStyleSheet(
-                "background:#151b25;border:1px solid #334054;border-radius:6px;"
+                "background:#191525;border:1px solid #3b3255;border-radius:6px;"
                 "padding:4px;font-size:10px;"
             )
             composition_layout.addWidget(summary, 1)
@@ -683,11 +683,11 @@ class TitleAnimationEditor(QGroupBox):
         self._category_tabs.setDocumentMode(True)
         self._category_tabs.setStyleSheet(
             "QTabBar::tab { min-width:72px;padding:7px 10px;color:#aeb9ca;"
-            "background:#141b26;border:1px solid #2f3b4e;border-bottom:0; }"
-            "QTabBar::tab:selected { color:#ffffff;background:#2459a8;"
-            "border-color:#69a7ff;font-weight:700; }"
-            "QTabWidget::pane { border:1px solid #334054;border-radius:5px;"
-            "background:#101720; }"
+            "background:#181426;border:1px solid #362e4f;border-bottom:0; }"
+            "QTabBar::tab:selected { color:#ffffff;background:#5424a8;"
+            "border-color:#a26ff9;font-weight:700; }"
+            "QTabWidget::pane { border:1px solid #3b3255;border-radius:5px;"
+            "background:#141020; }"
         )
         root.addWidget(self._category_tabs)
 
@@ -713,7 +713,7 @@ class TitleAnimationEditor(QGroupBox):
 
             settings = QFrame()
             settings.setStyleSheet(
-                "QFrame { background:#121923;border:1px solid #2d394b;border-radius:6px; }"
+                "QFrame { background:#161223;border:1px solid #342c4c;border-radius:6px; }"
                 "QLabel { border:0;background:transparent; }"
             )
             settings_layout = QVBoxLayout(settings)
@@ -996,11 +996,11 @@ class TitleAnimationEditor(QGroupBox):
             else f"{category_label}\nAucun"
         )
         summary.setStyleSheet(
-            "background:#2459a8;color:#ffffff;border:2px solid #78afff;"
+            "background:#5424a8;color:#ffffff;border:2px solid #ab7dfa;"
             "border-radius:6px;padding:4px;font-size:10px;font-weight:700;"
             if definition is not None
             else
-            "background:#151b25;color:#aeb9ca;border:1px solid #334054;"
+            "background:#191525;color:#aeb9ca;border:1px solid #3b3255;"
             "border-radius:6px;padding:4px;font-size:10px;"
         )
         tab_index = self._tab_indices[category]
@@ -1012,7 +1012,7 @@ class TitleAnimationEditor(QGroupBox):
             f"● {label}" if definition is not None else "Aucun effet"
         )
         self._active_labels[category].setStyleSheet(
-            "font-weight:600;color:#69a7ff;"
+            "font-weight:600;color:#a26ff9;"
             if definition is not None
             else "font-weight:600;color:#aeb9ca;"
         )
@@ -1600,7 +1600,7 @@ class TitleInspectorPage(QWidget):
         box = QFrame()
         box.setObjectName("titleKeyframeBar")
         box.setStyleSheet(
-            "QFrame#titleKeyframeBar { background:#121923; border:1px solid #2d394b;"
+            "QFrame#titleKeyframeBar { background:#161223; border:1px solid #342c4c;"
             "border-radius:6px; }"
         )
         layout = QVBoxLayout(box)
@@ -1879,7 +1879,7 @@ class TitleInspectorPage(QWidget):
                 button = self._keyframe_buttons[property_name]
                 button.setText("◆" if exact else "◇")
                 button.setStyleSheet(
-                    "color:#4f8cff;font-weight:700;" if animated else "color:#8796ad;"
+                    "color:#9156f8;font-weight:700;" if animated else "color:#8796ad;"
                 )
             self._refresh_keyframe_bar(title, relative_time)
         finally:
