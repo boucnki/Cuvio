@@ -59,6 +59,40 @@ def _find_binary(name: str, environment_name: str) -> str:
 
 HIDDEN_PROCESS_FLAGS = _hidden_process_flags()
 
+# V1.2.2 : FFmpeg 8.2/master a supprimé « -filter_complex_script » (obsolète depuis 7.0), qui faisait
+# échouer la lecture et l'export. Son remplaçant « -/filter_complex <fichier> » existe depuis 7.0.
+_filter_option_cache: dict[str, str] = {}
+
+
+def parse_ffmpeg_major(version_text: str) -> int | None:
+    """Version majeure lue dans la 1re ligne de « ffmpeg -version » (None = build de développement)."""
+    import re
+
+    first = (version_text or "").splitlines()[0] if version_text else ""
+    match = re.search(r"ffmpeg version\s+[nN]?(\d+)\.(\d+)", first)
+    return int(match.group(1)) if match else None
+
+
+def filter_complex_file_option(ffmpeg: str | None = None) -> str:
+    """Option qui lit le graphe de filtres dans un fichier, adaptée à la version de FFmpeg."""
+    binary = ffmpeg or _find_binary("ffmpeg", "CUVIO_FFMPEG")
+    if not binary:
+        return "-/filter_complex"
+    cached = _filter_option_cache.get(binary)
+    if cached:
+        return cached
+    option = "-/filter_complex"
+    try:
+        done = subprocess.run([binary, "-version"], capture_output=True, text=True, timeout=15,
+                              creationflags=HIDDEN_PROCESS_FLAGS)
+        major = parse_ffmpeg_major(done.stdout)
+        if major is not None and major < 7:
+            option = "-filter_complex_script"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    _filter_option_cache[binary] = option
+    return option
+
 
 _PROCESS_CREATION_LOCK = threading.Lock()
 

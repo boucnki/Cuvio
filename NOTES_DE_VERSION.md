@@ -1,11 +1,11 @@
-# Cuvio V1.2.1 — direction artistique (slogan retiré)
+# Cuvio V1.2.2 — lecture et export compatibles avec FFmpeg récent
 
-- **Accents violet Cuvio** dans toute l'interface (boutons d'action, sélections, curseurs, onglets,
-  cases cochées, barres de progression) à la place du bleu ; fonds gris légèrement teintés encre.
-  Les couleurs de contenu ne changent pas (clips vidéo bleus, types de pistes, styles de sous-titres,
-  marqueurs).
-- **Écran de démarrage** avec le logo seul (sans slogan) pendant le chargement (`CUVIO_NO_SPLASH=1` pour le couper).
-- **À propos** avec le logo.
-- Le script `developpement/dev/recolor_cuvio.py` applique la palette (teinte 262° pour l'accent,
-  255° pour les gris sombres) : il sert de référence pour les futurs écrans.
-- Rappel : les mises à jour s'installent depuis Aide › Rechercher les mises à jour… (V1.1.0).
+- **Bug corrigé (V1.2.0/1.2.1)** : « Le moteur de lecture a échoué — Unrecognized option
+  'filter_complex_script' ». L'installateur embarquait un FFmpeg de développement (« master »)
+  qui a supprimé cette option (obsolète depuis FFmpeg 7.0). Cuvio utilise maintenant
+  `-/filter_complex <fichier>` (FFmpeg ≥ 7) et garde l'ancienne option pour FFmpeg < 7 ; la
+  lecture, l'export, le son et les transitions sont concernés (10 endroits).
+- **FFmpeg figé sur la branche stable 8.1** dans la fabrication de l'installateur (plus jamais
+  « master », qui change sans prévenir). Les installations existantes gardent leur FFmpeg :
+  la mise à jour du code suffit à les réparer.
+- Tests : toute la suite a été rejouée avec le FFmpeg « master » de Clément.

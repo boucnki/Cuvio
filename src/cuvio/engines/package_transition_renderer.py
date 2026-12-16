@@ -193,7 +193,7 @@ class PackageTransitionVideoRenderer:
         # resampling. Decode the authored carrier directly.
         decode = lambda path: subprocess.Popen(
             [self.tools.ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(path),
-             "-an", "-frames:v", str(frame_count), "-vsync", "0",
+             "-an", "-frames:v", str(frame_count), "-fps_mode", "passthrough",
              "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             creationflags=HIDDEN_PROCESS_FLAGS,
@@ -202,7 +202,7 @@ class PackageTransitionVideoRenderer:
         encoder = subprocess.Popen(
             [self.tools.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
              "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{width}x{height}",
-             "-r", fps_text, "-i", "pipe:0", "-an", "-vsync", "0",
+             "-r", fps_text, "-i", "pipe:0", "-an", "-fps_mode", "passthrough",
              # Keep the transition carrier byte-for-byte lossless.  Rawvideo in
              # NUT is self-describing, seekable by FFmpeg and preserves RGBA;
              # unlike the former H.264/YUV420 bridge it cannot alter chroma,

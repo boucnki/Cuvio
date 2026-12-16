@@ -6,6 +6,8 @@ Le banc complet (fenêtre Cuvio hors écran, 18 scènes) est
 
 from __future__ import annotations
 
+from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
+
 import shutil
 import subprocess
 import tempfile
@@ -121,7 +123,7 @@ class AnimatedTitleExportTests(unittest.TestCase):
             script = Path(folder) / "g.txt"
             script.write_text(graph, encoding="utf-8")
             raw = subprocess.run(
-                [ffmpeg, "-v", "error", "-i", str(png), "-filter_complex_script", str(script),
+                [ffmpeg, "-v", "error", "-i", str(png), filter_complex_file_option(), str(script),
                  "-map", "[out]", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
                 capture_output=True, check=True,
             ).stdout

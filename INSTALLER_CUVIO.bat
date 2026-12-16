@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-title Installation de Cuvio V1.2.1
+title Installation de Cuvio V1.2.2
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0INSTALLER_CUVIO.ps1"
 set "CUVIO_INSTALL_EXIT=%ERRORLEVEL%"

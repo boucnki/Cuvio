@@ -239,7 +239,7 @@ def interview(tmp_path_factory):
     path = folder / "podcast.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
                     "color=c=gray:s=640x360:d=30:r=25", "-i", str(DATA / "voix_3_personnes.wav"),
-                    "-shortest", "-pix_fmt", "yuv420p", "-c:a", "aac", str(path)], check=True)
+                    "-shortest", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", str(path)], check=True)
     return path
 
 

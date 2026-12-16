@@ -2,6 +2,7 @@
 rétro, matières, écran partagé, déformations, révélations, rampe de vitesse) et
 son automatique des transitions."""
 
+from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
 import json
 import os
 import subprocess
@@ -244,7 +245,7 @@ def test_behind_subject_uses_the_cutout_mask(app, window, two_shots, tmp_path):
                                            hardware_decode=False, end_us=2_300_000,
                                            prepare_package_bridges=False)
     script = " ".join(str(part) for part in prepared.command)
-    script_path = prepared.command[prepared.command.index("-filter_complex_script") + 1]
+    script_path = prepared.command[prepared.command.index(filter_complex_file_option()) + 1]
     graph = Path(script_path).read_text(encoding="utf-8")
     assert "masque.mkv" in graph, graph[-1500:]
     done = subprocess.run(prepared.command, capture_output=True)

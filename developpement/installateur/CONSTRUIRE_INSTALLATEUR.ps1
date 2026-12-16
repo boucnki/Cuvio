@@ -52,9 +52,9 @@ try {
     Run $py @("-m", "pip", "install", "--no-warn-script-location", "--disable-pip-version-check", "--no-deps", "--force-reinstall", "onnxruntime-directml==1.24.4")
     Run $py @("-c", "import PySide6, cv2, faster_whisper, onnxruntime as o; print('DmlExecutionProvider' in o.get_available_providers())")
 
-    # 3) FFmpeg integre (build GPL de BtbN, avec x264 ; licence GPL, voir aide\LICENCES-TIERCES.txt)
-    $ffZip = Join-Path $Cache "ffmpeg-win64-gpl.zip"
-    Download "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" $ffZip
+    # 3) FFmpeg integre (build GPL de BtbN, branche STABLE 8.1 - jamais 'master', qui change sans prevenir ; avec x264 ; licence GPL, voir aide\LICENCES-TIERCES.txt)
+    $ffZip = Join-Path $Cache "ffmpeg-n8.1-win64-gpl.zip"
+    Download "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-gpl-8.1.zip" $ffZip
     $ffTmp = Join-Path $Cache "ffmpeg"
     if (Test-Path -LiteralPath $ffTmp) { Remove-Item -LiteralPath $ffTmp -Recurse -Force }
     Expand-Archive -LiteralPath $ffZip -DestinationPath $ffTmp -Force

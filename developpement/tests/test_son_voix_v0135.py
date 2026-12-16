@@ -3,6 +3,8 @@ vumètre), mesuré sur le vrai son rendu par FFmpeg au lecteur et à l'export.""
 
 from __future__ import annotations
 
+from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
+
 import json
 import os
 import shutil
@@ -107,7 +109,7 @@ class VoiceSoundTests(unittest.TestCase):
         script.write_text(engine._build_audio_filter_script(project, settings), encoding="utf-8")  # noqa: SLF001
         out = subprocess.run(
             [engine.tools.ffmpeg, "-v", "error", *engine._input_arguments(project, include_titles=False),  # noqa: SLF001
-             "-filter_complex_script", str(script), "-map", "[aout]", "-ac", "1",
+             filter_complex_file_option(), str(script), "-map", "[aout]", "-ac", "1",
              "-ar", "48000", "-f", "f32le", "-"], capture_output=True, check=True)
         return np.frombuffer(out.stdout, np.float32).astype(np.float64)
 

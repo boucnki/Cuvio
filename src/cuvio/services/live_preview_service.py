@@ -8,6 +8,7 @@ from math import ceil, hypot
 from pathlib import Path
 import threading
 
+from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
 from cuvio.core.keyframes import PropertyKeyframe, normalized_property_keyframes
 from cuvio.core.models import Project, TimelineClip, TimelineTransition, TitleClip
 from cuvio.core.title_animation import (
@@ -576,13 +577,13 @@ class LivePreviewService:
         script = self._write_filter_script(script_text)
         command.extend(
             [
-                "-filter_complex_script",
+                filter_complex_file_option(),
                 str(script),
                 "-map",
                 "[vout]",
                 "-an",
-                "-vsync",
-                "0",
+                "-fps_mode",
+                "passthrough",
                 "-pix_fmt",
                 output_pixel_format,
                 "-f",
@@ -1006,7 +1007,7 @@ class LivePreviewService:
         command = self._audio_input_command(audio_inputs)
         command.extend(
             [
-                "-filter_complex_script",
+                filter_complex_file_option(),
                 str(script),
                 "-map",
                 "[aout]",

@@ -49,7 +49,7 @@ class SegmentGridTests(unittest.TestCase):
         self.assertEqual(segment_index_at(frame_start_us(120, 30, 1), 30, 1), 2)
 
     def test_file_output_command_replaces_raw_pipe(self) -> None:
-        command = ["ffmpeg", "-i", "x", "-map", "[vout]", "-an", "-vsync", "0",
+        command = ["ffmpeg", "-i", "x", "-map", "[vout]", "-an", "-fps_mode", "passthrough",
                    "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"]
         result = file_output_command(command, ["-c:v", "libx264rgb"], 60, Path("o.mkv"))
         self.assertNotIn("rawvideo", result)

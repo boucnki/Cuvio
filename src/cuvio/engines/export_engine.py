@@ -12,6 +12,7 @@ from math import ceil, hypot
 from pathlib import Path
 from uuid import uuid4
 
+from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
 from cuvio.core.exceptions import ExportError
 from cuvio.core.audio_priority import lower_video_audio_suppression_ranges
 from cuvio.core.audio_enhancement import (
@@ -745,7 +746,7 @@ class ExportEngine:
                     "error",
                     "-y",
                     *inputs,
-                    "-filter_complex_script",
+                    filter_complex_file_option(),
                     str(video_filters),
                     "-map",
                     "[vout]",
@@ -775,7 +776,7 @@ class ExportEngine:
                         "error",
                         "-y",
                         *inputs,
-                        "-filter_complex_script",
+                        filter_complex_file_option(),
                         str(audio_filters),
                         "-map",
                         "[aout]",
@@ -869,7 +870,7 @@ class ExportEngine:
             "error",
             "-y",
             *self._input_arguments(project, include_titles=False, audio_only=True),
-            "-filter_complex_script",
+            filter_complex_file_option(),
             str(script_path),
             "-map",
             "[aout]",
@@ -986,7 +987,7 @@ class ExportEngine:
                 feed.add(_Job([
                     self.tools.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                     *self._input_arguments(audio_project, include_titles=False, audio_only=True),
-                    "-filter_complex_script", str(audio_script),
+                    filter_complex_file_option(), str(audio_script),
                     "-map", "[aout]", "-vn", *_audio_arguments(settings),
                     "-progress", "pipe:1", "-nostats", str(audio_path),
                 ], audio_path, 0, None, "son"))
@@ -1046,7 +1047,7 @@ class ExportEngine:
                             return [
                                 self.tools.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                                 *inputs,
-                                "-filter_complex_script", str(script_file),
+                                filter_complex_file_option(), str(script_file),
                                 "-map", "[vout]", "-an",
                                 *_video_arguments(settings),
                                 "-frames:v", str(frames),
@@ -1525,7 +1526,7 @@ class ExportEngine:
         command = [
             self.tools.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
             *engine._input_arguments(project),
-            "-filter_complex_script", str(script_path),
+            filter_complex_file_option(), str(script_path),
             "-map", "[vout]", "-an",
             "-c:v", "rawvideo", "-pix_fmt", "rgba", "-f", "nut", str(output),
         ]
@@ -1613,7 +1614,7 @@ class ExportEngine:
             "error",
             "-y",
             *self._input_arguments(project, include_titles=False, audio_only=True),
-            "-filter_complex_script",
+            filter_complex_file_option(),
             str(script_path),
             "-map",
             "[asrout]",
@@ -1672,7 +1673,7 @@ class ExportEngine:
         if gpu_plan:
             self._apply_gpu_plan(script_path, gpu_plan)
         command.extend(self._input_arguments(project, gpu_plan=gpu_plan))
-        command.extend(["-filter_complex_script", script_path, "-map", "[vout]"])
+        command.extend([filter_complex_file_option(), script_path, "-map", "[vout]"])
         if not settings.video_only:
             command.extend(["-map", "[aout]"])
         command.extend(_video_arguments(settings))
