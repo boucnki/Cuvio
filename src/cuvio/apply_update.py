@@ -96,8 +96,41 @@ def apply(package: Path, target: Path) -> None:
             backup.unlink(missing_ok=True)
 
 
+def apply_tools(pack: Path, target: Path) -> None:
+    """V1.6.0 : remplace FFmpeg (dossier ``tools``) ; l'ancien revient si ça échoue."""
+
+    staging = target / "tools-staging"
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    with zipfile.ZipFile(pack) as archive:
+        members = [m for m in archive.infolist()
+                   if Path(m.filename.replace("\\", "/")).parts[:1] == ("tools",)
+                   and ".." not in Path(m.filename.replace("\\", "/")).parts
+                   and not Path(m.filename).is_absolute()]
+        names = {Path(m.filename.replace("\\", "/")).name.lower() for m in members}
+        if "ffmpeg.exe" not in names and "ffmpeg" not in names:
+            raise RuntimeError("paquet FFmpeg incomplet")
+        for member in members:
+            archive.extract(member, staging)
+    current, backup = target / "tools", target / "tools.old"
+    shutil.rmtree(backup, ignore_errors=True)
+    if current.exists():
+        current.rename(backup)
+    try:
+        (staging / "tools").rename(current)
+    except Exception:
+        if backup.exists() and not current.exists():
+            backup.rename(current)
+        raise
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    shutil.rmtree(backup, ignore_errors=True)
+    log("FFmpeg remplacé")
+
+
 def main(argv: list[str]) -> int:
     package, target, pid, exe = Path(argv[1]), Path(argv[2]), int(argv[3]), Path(argv[4])
+    tools_pack = Path(argv[5]) if len(argv) > 5 and argv[5] else None
     log(f"mise à jour : {package.name}")
     if not wait_for_exit(pid):
         log("Cuvio ne s'est pas fermé : mise à jour reportée.")
@@ -106,6 +139,11 @@ def main(argv: list[str]) -> int:
     try:
         apply(package, target)
         log("mise à jour terminée")
+    except Exception as error:  # noqa: BLE001
+        log(f"ÉCHEC : {error}")
+    try:
+        if tools_pack is not None:
+            apply_tools(tools_pack, target)
     except Exception as error:  # noqa: BLE001
         log(f"ÉCHEC : {error}")
     try:

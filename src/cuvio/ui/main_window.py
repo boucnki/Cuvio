@@ -73,8 +73,9 @@ IMPORT_FILTER = (f"Médias ({VIDEO_PATTERNS} {SOUND_PATTERNS} {IMAGE_PATTERNS});
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.resize(1320, 820)
-        self.setMinimumSize(760, 520)
+        from cuvio.ui.screen_fit import fit_window
+
+        fit_window(self, 1320, 820, 760, 520)
 
         self._import_job = None
         self.media_widget = MediaLibraryWidget()
@@ -3532,7 +3533,8 @@ class MainWindow(QMainWindow):
 
     def _transcription_completed(self, cues) -> None:
         cue_list = list(cues)
-        lyrics = bool(getattr(self, "_lyrics_pending", False))
+        lyrics = bool(getattr(self, "_lyrics_pending", False)) or bool(
+            getattr(self.transcription_controller, "auto_lyrics", False))
         self._lyrics_pending = False
         self.controller.set_subtitles(
             cue_list,

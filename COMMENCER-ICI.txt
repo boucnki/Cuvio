@@ -1,4 +1,4 @@
-﻿Cuvio V1.2.2 pour Windows 64 bits
+﻿Cuvio V1.6.0 pour Windows 64 bits
 16 décembre 2026
 
 CUVIO 1.0 : UN VRAI INSTALLATEUR

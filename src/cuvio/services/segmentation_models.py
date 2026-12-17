@@ -95,9 +95,7 @@ class ModnetSegmenter:
                 options.enable_mem_pattern = False   # exigé par DirectML
                 options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
                 with DML_LOCK:
-                    session = ort.InferenceSession(
-                        str(path), options,
-                        providers=["DmlExecutionProvider", "CPUExecutionProvider"])
+                    session = _dml_session(ort, path, options)
                 if session.get_providers()[0] == "DmlExecutionProvider":
                     self.device = "gpu"
                     self.session = GuardedSession(session, "gpu")
@@ -193,9 +191,7 @@ def _ort_session(path, *, allow_gpu: bool = True):
             options.enable_mem_pattern = False
             options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
             with DML_LOCK:
-                session = ort.InferenceSession(
-                    str(path), options,
-                    providers=["DmlExecutionProvider", "CPUExecutionProvider"])
+                session = _dml_session(ort, path, options)
             if session.get_providers()[0] == "DmlExecutionProvider":
                 return GuardedSession(session, "gpu"), "gpu"
         except Exception as exc:  # noqa: BLE001
@@ -415,3 +411,19 @@ def open_segmenter(width: int, height: int, *, fast: bool = False):
 
 __all__ = ["MODNET_FILE", "ModnetSegmenter", "SamObjectSegmenter", "SamPrompter", "SelfieSegmenter",
            "modnet_input_size", "object_crop", "open_segmenter"]
+
+
+def _dml_session(ort, path, options):
+    """V1.6.0 : DirectML sur la carte « hautes performances » (NVIDIA/AMD d'un portable,
+    au lieu de la carte n°0, souvent l'Intel intégrée). Si cette version d'ONNX Runtime
+    ne connaît pas l'option, réglage habituel."""
+
+    from cuvio.services.gpu_preference import directml_providers
+
+    try:
+        return ort.InferenceSession(str(path), options, providers=directml_providers())
+    except Exception as exc:  # noqa: BLE001
+        diagnostic_log("directml_high_performance_refused", level="WARNING",
+                       error=describe_error(exc))
+        return ort.InferenceSession(
+            str(path), options, providers=["DmlExecutionProvider", "CPUExecutionProvider"])

@@ -108,7 +108,7 @@ def test_failed_card_segment_is_redone_on_the_processor(tmp_path):
     from cuvio.engines.export_engine import ExportEngine, _Job, _JobFeed
 
     def writer(path):
-        return [sys.executable, "-c", f"open(r'{path}', 'wb').write(b'x'); print('out_time_us=1000')"]
+        return [sys.executable, "-c", f"open({str(path)!r}, 'wb').write(b'x'); print('out_time_us=1000')"]
 
     fail = [sys.executable, "-c", "import sys; print('Cannot allocate memory'); sys.exit(1)"]
     engine = ExportEngine()

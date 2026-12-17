@@ -63,7 +63,7 @@ class WatchdogTests(unittest.TestCase):
             if len(calls) == 1:  # bloquée : aucune image, ne se termine jamais
                 code = "import time; time.sleep(60)"
             else:  # réussit
-                code = (f"open(r'{temporary}','wb').write(b'x'*4096);"
+                code = (f"open({str(temporary)!r},'wb').write(b'x'*4096);"
                         "print('frame=10', flush=True)")
             return PreparedProxyCommand([sys.executable, "-c", code, "-o"],
                                         destination, temporary)

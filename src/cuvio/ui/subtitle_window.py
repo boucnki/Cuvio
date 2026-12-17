@@ -209,8 +209,9 @@ class SubtitleWindow(QDialog):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle("Sous-titres — Cuvio")
         self.setModal(False)
-        self.resize(1100, 780)
-        self.setMinimumSize(760, 520)
+        from cuvio.ui.screen_fit import fit_window
+
+        fit_window(self, 1100, 780, 760, 520)
         self._project: Project | None = None
         self._cues: list[SubtitleCue] = []
         self._position_us = 0
@@ -277,7 +278,16 @@ class SubtitleWindow(QDialog):
             self.language_combo.addItem(label, code)
             if code == MAIN_LANGUAGES[-1]:
                 self.language_combo.insertSeparator(self.language_combo.count())
-        self.language_combo.setCurrentIndex(self.language_combo.findData("fr"))
+        # V1.3.0 : détection automatique par défaut (une chanson anglaise était
+        # transcrite « en français ») ; le dernier choix fait à la main est gardé.
+        from PySide6.QtCore import QSettings
+
+        remembered = str(QSettings().value("transcription/language", "") or "")
+        index = self.language_combo.findData(remembered) if remembered else 0
+        self.language_combo.setCurrentIndex(max(0, index))
+        self.language_combo.activated.connect(
+            lambda _i: QSettings().setValue(
+                "transcription/language", self.language_combo.currentData() or ""))
         self.language_combo.setToolTip(
             "Langue parlée dans le montage. « Détection automatique » l’écoute "
             "d’abord (30 s), puis transcrit dans cette langue."

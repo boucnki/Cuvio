@@ -111,7 +111,13 @@ def _smooth(samples: list[SubjectSample], seconds: float) -> list[SubjectSample]
 # MAX_SAMPLES images, Cuvio saute directement à MAX_SAMPLES instants répartis sur le
 # plan (deux images rapprochées à chaque fois, pour le mouvement), 4 à la fois.
 MAX_SAMPLES = 160
-PARALLEL_GRABS = 4
+def _grab_workers() -> int:
+    from cuvio.services.machine import parallel_jobs
+
+    return parallel_jobs(PARALLEL_GRABS, heavy=True)
+
+
+PARALLEL_GRABS = 4          # au plus ; V1.3.0 : dosé selon le PC (parallel_jobs)
 
 
 def sample_plan(duration_s: float) -> tuple[int, bool]:
@@ -149,7 +155,7 @@ def _sampled_frames(ffmpeg: str, path: str, start_s: float, duration_s: float, c
 
     step = duration_s / count
     times = [min(duration_s - 0.3, (i + 0.5) * step) for i in range(count)]
-    pool = ThreadPoolExecutor(max_workers=PARALLEL_GRABS)
+    pool = ThreadPoolExecutor(max_workers=_grab_workers())
     try:
         futures = [pool.submit(_grab_pair, ffmpeg, path, start_s + max(0.0, t), width, height)
                    for t in times]

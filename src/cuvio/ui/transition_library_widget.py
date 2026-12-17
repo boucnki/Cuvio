@@ -454,8 +454,9 @@ class TransitionCategoryDialog(QDialog):
     def __init__(self, category: str, families: list, duration_provider, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle(f"Transitions — {category}")
-        self.resize(1180, 720)
-        self.setMinimumSize(760, 480)
+        from cuvio.ui.screen_fit import fit_window
+
+        fit_window(self, 1180, 720, 760, 480)
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
         root.setSpacing(10)
@@ -690,7 +691,7 @@ class TransitionFamilyDialog(QDialog):
         self.family = family
         self._duration_provider = duration_provider
         self.setWindowTitle(f"Transitions — {family.label}")
-        self.resize(820, 650)
+        __import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_window(self, 820, 650)
         self.setMinimumSize(640, 480)
 
         root = QVBoxLayout(self)
@@ -754,8 +755,9 @@ class TransitionLibraryDialog(QDialog):
         self._families = {family.key: family for family in library_families()}
         self._family_dialog: TransitionFamilyDialog | None = None
         self.setWindowTitle("Bibliothèque de transitions — Cuvio")
-        self.resize(1120, 780)
-        self.setMinimumSize(850, 600)
+        from cuvio.ui.screen_fit import fit_window
+
+        fit_window(self, 1120, 780, 850, 600)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)

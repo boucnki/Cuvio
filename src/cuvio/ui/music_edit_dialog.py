@@ -271,7 +271,7 @@ class MusicEditDialog(QDialog):
         super().__init__(parent)
         self.controller = controller
         self.setWindowTitle("Montage sur la musique")
-        self.resize(640, 640)
+        __import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_window(self, 640, 640)
         self.music_analysis: MusicAnalysis | None = None
         self.rush_analyses: list[RushAnalysis] = []
         self.plan: MusicEditPlan | None = None

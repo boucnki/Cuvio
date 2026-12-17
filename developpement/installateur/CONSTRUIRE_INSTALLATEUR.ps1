@@ -66,6 +66,9 @@ try {
         Copy-Item -LiteralPath $f.FullName -Destination $tools
     }
     Run (Join-Path $tools "ffmpeg.exe") @("-version")
+    # V1.6.0 : empreinte du FFmpeg livre (la mise a jour ne le retelecharge que s'il change)
+    $ffStamp = (& (Join-Path $tools "ffmpeg.exe") -hide_banner -version | Select-Object -First 1).Trim()
+    Set-Content -LiteralPath (Join-Path $tools "ffmpeg-stamp.txt") -Value $ffStamp -Encoding ASCII
 
     # 4) Cuvio lui-meme
     foreach ($d in @("src", "resources", "exemples", "aide")) {
@@ -88,7 +91,7 @@ try {
     $reqHash = (Get-FileHash -LiteralPath (Join-Path $Root "requirements.txt") -Algorithm SHA256).Hash.ToLower()
     $stamp = "py$PythonVersion-dml1.24.4-$reqHash"
     Set-Content -LiteralPath (Join-Path $Payload "runtime-stamp.txt") -Value $stamp -Encoding ASCII
-    $manifest = @{ version = $version; runtime_stamp = $stamp } | ConvertTo-Json -Compress
+    $manifest = @{ version = $version; runtime_stamp = $stamp; ffmpeg_stamp = $ffStamp } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText((Join-Path $Payload "manifest.json"), $manifest, (New-Object Text.UTF8Encoding($false)))
     $pack = Join-Path $Build "paquet"
     if (Test-Path -LiteralPath $pack) { Remove-Item -LiteralPath $pack -Recurse -Force }
@@ -112,6 +115,19 @@ try {
     $zh = (Get-FileHash -LiteralPath $updateZip -Algorithm SHA256).Hash.ToLower()
     Set-Content -LiteralPath "$updateZip.sha256" -Value "$zh  Cuvio-Update-$version.zip" -Encoding ASCII
     Say "Paquet de mise a jour : $updateZip"
+
+    # V1.6.0 : paquet FFmpeg separe (seulement quand FFmpeg change)
+    $ffPack = Join-Path $Out "Cuvio-FFmpeg-$version.zip"
+    if (Test-Path -LiteralPath $ffPack) { Remove-Item -LiteralPath $ffPack -Force }
+    $zip = [IO.Compression.ZipFile]::Open($ffPack, "Create")
+    try {
+        foreach ($n in @("ffmpeg.exe", "ffprobe.exe", "ffmpeg-stamp.txt")) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $tools $n), "tools/$n", [IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally { $zip.Dispose() }
+    $fh = (Get-FileHash -LiteralPath $ffPack -Algorithm SHA256).Hash.ToLower()
+    Set-Content -LiteralPath "$ffPack.sha256" -Value "$fh  Cuvio-FFmpeg-$version.zip" -Encoding ASCII
+    Say "Paquet FFmpeg : $ffPack"
 
     # 5) Inno Setup
     $iscc = @(

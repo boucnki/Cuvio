@@ -12,6 +12,7 @@ from math import ceil, hypot
 from pathlib import Path
 from uuid import uuid4
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
 from cuvio.core.exceptions import ExportError
 from cuvio.core.audio_priority import lower_video_audio_suppression_ranges
@@ -1465,7 +1466,7 @@ class ExportEngine:
                     and not media.has_alpha
                     and media.width * media.height >= 1920 * 1080
                 ):
-                    arguments.extend(["-hwaccel", "auto"])
+                    arguments.extend(decode_hwaccel_arguments())
                     hardware_inputs += 1
                     self.hardware_decode_used = True
                 elif heavy and heavy_threads and not audio_only:
@@ -1599,6 +1600,23 @@ class ExportEngine:
 
         output = Path(output_path).expanduser().resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
+        if normalize:
+            # V1.3.0 : chaque clip décodé seul et mixé ici (2 à 40 fois plus rapide
+            # que le rendu complet). Repli sur le rendu complet si un cas n'est pas géré.
+            from cuvio.services.fast_audio_mix import fast_mix, write_wav
+
+            samples = fast_mix(
+                project, self.tools.ffmpeg, cancel=cancel_event,
+                progress=(lambda fraction: progress_callback(fraction * 100.0, "Préparation audio"))
+                if progress_callback else None)
+            if cancel_event is not None and cancel_event.is_set():
+                raise ExportError("Export annulé.")
+            if samples is not None:
+                write_wav(samples, output)
+                diagnostic_log("transcription_audio_render_complete", output=str(output),
+                               size_bytes=output.stat().st_size, method="fast_mix",
+                               duration_us=project.timeline.duration_us)
+                return ExportResult(output_path=output, duration_us=project.timeline.duration_us)
         settings = export_profiles(project)[0]
         audio_script = self._build_audio_filter_script(project, settings).rstrip()
         audio_script += (

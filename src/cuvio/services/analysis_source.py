@@ -18,6 +18,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.core.models import MediaAsset
 
 # Cadences possibles des proxys (cadence de la séquence, plafonnée à 30 i/s).
@@ -33,7 +34,7 @@ class AnalysisInput:
 
     def input_args(self, hardware: bool | None = None) -> list[str]:
         use = self.hardware if hardware is None else hardware
-        return (["-hwaccel", "auto"] if use else []) + ["-i", self.path]
+        return (decode_hwaccel_arguments() if use else []) + ["-i", self.path]
 
 
 def _proxy_long_side(media: MediaAsset) -> float:

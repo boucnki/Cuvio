@@ -27,7 +27,7 @@ class ShortcutEditor(QDialog):
         super().__init__(parent)
         self.center = center
         self.setWindowTitle("Raccourcis clavier")
-        self.resize(760, 560)
+        __import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_window(self, 760, 560)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Chercher une commande ou un raccourci…")
         self.search.setClearButtonEnabled(True)
@@ -233,7 +233,7 @@ class ShortcutSheet(QDialog):
         self.center = center
         self.edit_requested = False
         self.setWindowTitle("Aide-mémoire des raccourcis")
-        self.resize(560, 620)
+        __import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_window(self, 560, 620)
         self.view = QTextBrowser()
         self.view.setHtml(cheatsheet_html(center))
         edit = QPushButton("Modifier les raccourcis…")

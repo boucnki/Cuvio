@@ -250,9 +250,10 @@ def composition_frame(
 
 _PROBE_LOCK = threading.Lock()
 _PROBE_CACHE: dict[str, dict[str, str | None]] = {}
+# V1.6.0 : la carte la plus puissante d'abord (NVIDIA, AMD, puis Intel souvent intégrée).
 _HW_CANDIDATES = {
-    "h264": ("h264_nvenc", "h264_qsv", "h264_amf"),
-    "hevc": ("hevc_nvenc", "hevc_qsv", "hevc_amf"),
+    "h264": ("h264_nvenc", "h264_amf", "h264_qsv"),
+    "hevc": ("hevc_nvenc", "hevc_amf", "hevc_qsv"),
 }
 _SOFTWARE = {"h264": "libx264", "hevc": "libx265", "prores": "prores_ks",
              "dnxhr": "dnxhd", "gif": "gif"}
@@ -284,9 +285,18 @@ def _encoder_works(ffmpeg: str, encoder: str) -> bool:
              "-pix_fmt", "yuv420p", "-f", "null", "-"],
             capture_output=True, timeout=20, creationflags=_hidden_flags(),
         )
+        if result.returncode != 0:
+            # V1.5.0 : pourquoi la carte refuse (pilote trop ancien pour ce FFmpeg…),
+            # noté dans le diagnostic au lieu d'un simple « non ».
+            text = (result.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+            _ENCODER_FAILURES[encoder] = " | ".join(text[-2:])[:300]
         return result.returncode == 0
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError) as exc:
+        _ENCODER_FAILURES[encoder] = repr(exc)[:300]
         return False
+
+
+_ENCODER_FAILURES: dict[str, str] = {}
 
 
 def probe_encoders(ffmpeg: str) -> dict[str, str | None]:
@@ -318,7 +328,8 @@ def probe_encoders(ffmpeg: str) -> dict[str, str | None]:
         _PROBE_CACHE[ffmpeg] = dict(found)
     try:
         from cuvio.services.diagnostic_service import diagnostic_log
-        diagnostic_log("export_encoders", ffmpeg=ffmpeg, encoders=found)
+        diagnostic_log("export_encoders", ffmpeg=ffmpeg, encoders=found,
+                       refused=dict(_ENCODER_FAILURES))
     except Exception:  # noqa: BLE001 - diagnostics never block an export
         pass
     return found

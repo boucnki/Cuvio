@@ -8,6 +8,7 @@ from math import ceil, hypot
 from pathlib import Path
 import threading
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
 from cuvio.core.keyframes import PropertyKeyframe, normalized_property_keyframes
 from cuvio.core.models import Project, TimelineClip, TimelineTransition, TitleClip
@@ -684,8 +685,8 @@ class LivePreviewService:
                     profile.scale_backend, coded_width, coded_height, profile.scale_template
                 ) + gpu_rotation_filters(rotation)
             elif hardware_decode and media.has_video and not media.is_image \
-                    and not media.has_alpha:
-                command.extend(["-hwaccel", "auto"])
+                    and not media.has_alpha and benefits_from_hardware_decode(media):
+                command.extend(decode_hwaccel_arguments())
             if heavy:
                 # V0.11.2 : un original 4K décodé par le processeur avec 2
                 # fils n'atteint pas 30 i/s ; les autres entrées gardent 2.
@@ -713,8 +714,8 @@ class LivePreviewService:
             media = project.media[spec.media_id]
             input_index = base_index + offset
             if hardware_decode and media.has_video and not media.is_image \
-                    and not media.has_alpha:
-                command.extend(["-hwaccel", "auto"])
+                    and not media.has_alpha and benefits_from_hardware_decode(media):
+                command.extend(decode_hwaccel_arguments())
             command.extend(decoder_arguments(media))  # V0.10.9 : alpha
             if media.is_image:
                 command.extend(["-i", spec.source_path])
@@ -1792,6 +1793,22 @@ import os as _os
 
 HEAVY_DECODER_THREADS = max(2, min(6, (_os.cpu_count() or 4) // 2))
 GRAPH_FILTER_THREADS = max(2, min(4, (_os.cpu_count() or 4) // 2))
+
+def benefits_from_hardware_decode(media) -> bool:
+    """V1.3.0 : la carte ne décode en lecture que les vidéos qui en ont besoin.
+
+    Chaque saut de la tête de lecture relance FFmpeg ; « -hwaccel auto » réveille alors la
+    carte (jusqu'à plusieurs secondes sur un portable à deux cartes) pour une image de
+    480x270. Chez Clément, une vidéo 640x360 mettait 1,3 à 6 s à réapparaître après un
+    saut. Jusqu'au 1080p H.264, le processeur décode tout de suite ; au-delà, ou en
+    HEVC/AV1 dès le 1080p, la carte reste utile."""
+
+    pixels = int(getattr(media, "width", 0) or 0) * int(getattr(media, "height", 0) or 0)
+    codec = str(getattr(media, "video_codec", "") or "").lower()
+    if pixels > 1920 * 1088:
+        return True
+    return codec in {"hevc", "h265", "av1"} and pixels >= 1920 * 1080
+
 
 def gpu_scale_eligible(media, clips, *, codecs=("h264", "hevc", "h265", "vp9")) -> bool:
     """Original lisible et réductible par la carte sans changer l'image."""

@@ -75,7 +75,7 @@ class LutBrowserDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Galerie visuelle des LUTs")
-        self.resize(760, 590)
+        __import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_window(self, 760, 590)
         self.setMinimumSize(520, 420)
         self._current_lut_path = str(current_lut_path or "")
         self._worker: LutPreviewWorker | None = None

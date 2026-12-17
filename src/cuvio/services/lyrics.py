@@ -40,19 +40,53 @@ def music_clip_for_lyrics(project: Project, clip_id: str | None = None):
     return max(candidates, key=lambda c: c.duration_us, default=None)
 
 
+GROUP_TOLERANCE_US = 60_000
+
+
+def _anchor_us(clip) -> float:
+    """Temps de la séquence où tomberait le début du fichier : deux morceaux
+    d'une même musique coupée (sans déplacement) ont le même."""
+
+    return clip.timeline_start_us - clip.source_in_us * 100.0 / max(25.0, clip.speed_percent)
+
+
+def music_group(project: Project, clip) -> list:
+    """V1.3.0 : la musique coupée en plusieurs morceaux (coupe sans déplacement)
+    reste une seule chanson : tous ses morceaux à la suite (avant, seul le plus
+    long était écouté, et le début de la chanson manquait)."""
+
+    group = []
+    for other in project.timeline.clips:
+        if other.media_id != clip.media_id or other.muted:
+            continue
+        if abs(float(other.speed_percent) - float(clip.speed_percent)) > 0.01:
+            continue
+        if abs(_anchor_us(other) - _anchor_us(clip)) > GROUP_TOLERANCE_US:
+            continue
+        group.append(other)
+    return sorted(group or [clip], key=lambda c: c.timeline_start_us)
+
+
+def music_span_us(project: Project, clip) -> tuple[int, int]:
+    group = music_group(project, clip)
+    return (min(c.timeline_start_us for c in group), max(c.timeline_end_us for c in group))
+
+
 def lyrics_project(project: Project, clip_id: str | None = None) -> Project | None:
     clip = music_clip_for_lyrics(project, clip_id)
     if clip is None:
         return None
+    ids = {c.id for c in music_group(project, clip)}
     copy = Project.from_dict(project.to_dict(include_sequences=False))
     timeline = copy.timeline
-    keep = next(c for c in timeline.clips if c.id == clip.id)
-    keep.muted = False
-    keep.volume_db = 0.0
-    keep.property_keyframes.pop("volume_db", None)
-    keep.ducked_under_voice = False
-    keep.audio_fade_in_us = keep.audio_fade_out_us = 0
-    timeline.clips = [keep]
+    kept = [c for c in timeline.clips if c.id in ids]
+    for keep in kept:
+        keep.muted = False
+        keep.volume_db = 0.0
+        keep.property_keyframes.pop("volume_db", None)
+        keep.ducked_under_voice = False
+        keep.audio_fade_in_us = keep.audio_fade_out_us = 0
+    timeline.clips = sorted(kept, key=lambda c: c.timeline_start_us)
     timeline.transitions = []
     timeline.title_clips = []
     timeline.work_start_us = timeline.work_end_us = None

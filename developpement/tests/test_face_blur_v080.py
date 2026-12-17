@@ -97,7 +97,7 @@ class RenderTests(unittest.TestCase):
             command.write_text("\n".join(fb.command_lines(
                 windows, seek_start_us=0, first_us=0, last_us=4_000_000, name="fbm",
                 frame_interval_us=33_333)) + "\n")
-            filters = fb.render_filters(windows, str(command).replace(":", "\\:"), "fbm",
+            filters = fb.render_filters(windows, __import__("cuvio.services.face_blur_service", fromlist=["x"])._escape_filter_path(str(command)), "fbm",
                                         "flou", fb.active_spans(windows, 0, 33_333))
             graph = "[0:v]" + ",".join(filters) + "[v]"
             started = time.time()
@@ -122,7 +122,7 @@ class RenderTests(unittest.TestCase):
             command.write_text("\n".join(fb.command_lines(
                 windows, seek_start_us=0, first_us=0, last_us=2_000_000, name="fbz",
                 frame_interval_us=33_333)) + "\n")
-            filters = fb.render_filters(windows, str(command).replace(":", "\\:"), "fbz",
+            filters = fb.render_filters(windows, __import__("cuvio.services.face_blur_service", fromlist=["x"])._escape_filter_path(str(command)), "fbz",
                                         "flou_fort", fb.active_spans(windows, 0, 33_333))
             graph = "[0:v]" + ",".join(filters) + "[v]"
             raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(source), "-filter_complex",

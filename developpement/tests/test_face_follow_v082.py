@@ -86,7 +86,7 @@ class SettingsTests(unittest.TestCase):
             cmd.write_text("0.0000 crop@follow x 0;\n1.0000 crop@follow x 300;\n")
             raw = subprocess.run(
                 ["ffmpeg", "-v", "error", "-i", str(source), "-filter_complex",
-                 f"[0:v]sendcmd=f='{cmd}',crop@follow=200:360:(iw-200)/2:(ih-360)/2,setsar=1[v]",
+                 f"[0:v]sendcmd=f='{__import__('cuvio.services.face_blur_service', fromlist=['x'])._escape_filter_path(str(cmd))}',crop@follow=200:360:(iw-200)/2:(ih-360)/2,setsar=1[v]",
                  "-map", "[v]", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], capture_output=True)
             self.assertEqual(raw.returncode, 0, raw.stderr[-300:])
             frames = np.frombuffer(raw.stdout, np.uint8).reshape(-1, 360, 200, 3).astype(int)

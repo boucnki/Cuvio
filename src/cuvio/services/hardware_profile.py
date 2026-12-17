@@ -29,7 +29,7 @@ from pathlib import Path
 
 from cuvio.infrastructure.ffmpeg_tools import HIDDEN_PROCESS_FLAGS
 
-PROFILE_VERSION = 1
+PROFILE_VERSION = 2   # V1.6.0 : ordre « la carte la plus puissante d'abord »
 
 # Ordre de préférence : la voie native de chaque marque, puis D3D11 (générique).
 SCALE_BACKENDS = ("cuda", "qsv", "d3d11")
@@ -196,10 +196,20 @@ def probe_profile(ffmpeg: str, *, gpus: list[str] | None = None) -> HardwareProf
     encoders = probe_encoders(ffmpeg)
     profile.h264_encoder = encoders.get("h264_hw")
     profile.hevc_encoder = encoders.get("hevc_hw")
+    from cuvio.services.gpu_preference import has_nvidia
+
+    if has_nvidia(gpus) and profile.h264_encoder != "h264_nvenc":
+        # V1.6.0 : pourquoi la NVIDIA n'encode pas (souvent : pilote trop ancien pour
+        # ce FFmpeg) — visible dans le diagnostic.
+        from cuvio.engines.export_presets import _ENCODER_FAILURES
+
+        profile.details["nvenc"] = _ENCODER_FAILURES.get("h264_nvenc", "non proposé par ce FFmpeg")
     with tempfile.TemporaryDirectory(prefix="cuvio-materiel-", ignore_cleanup_errors=True) as folder:
         samples = {codec: _sample_clip(ffmpeg, Path(folder), codec) for codec in ("h264", "hevc")}
         if samples["h264"] is not None:
-            for backend in SCALE_BACKENDS:
+            from cuvio.services.gpu_preference import scale_backend_order
+
+            for backend in scale_backend_order(gpus):
                 template, error = probe_scale_backend(ffmpeg, backend, samples["h264"])
                 profile.details[backend] = (
                     "oui" if template else (error.strip().splitlines() or ["non"])[-1][:160]
@@ -270,6 +280,20 @@ def _log(profile: HardwareProfile, *, from_disk: bool) -> None:
         pass
 
 
+def decode_hwaccel_arguments() -> list[str]:
+    """V1.6.0 : décodage par la carte la plus puissante.
+
+    « -hwaccel auto » laissait FFmpeg choisir, souvent la carte intégrée (Intel) d'un
+    portable ; quand la voie NVIDIA (CUDA) a été vérifiée sur ce PC, on la demande. Les
+    images reviennent en mémoire normale ; un format que la carte ne sait pas lire est
+    décodé par le processeur, comme avec « auto »."""
+
+    profile = _current
+    if profile is not None and profile.details.get("cuda") == "oui":
+        return ["-hwaccel", "cuda"]
+    return ["-hwaccel", "auto"]
+
+
 def cached_profile() -> HardwareProfile | None:
     """Profil déjà connu (sans mesure) ; None si pas encore prêt."""
 
@@ -283,6 +307,7 @@ def set_profile_for_tests(profile: HardwareProfile | None) -> None:
 
 __all__ = [
     "HardwareProfile",
+    "decode_hwaccel_arguments",
     "SCALE_BACKENDS",
     "cached_profile",
     "current_profile",

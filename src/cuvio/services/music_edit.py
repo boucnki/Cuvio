@@ -35,6 +35,7 @@ from pathlib import Path
 
 import numpy as np
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.services.beat_detection import (
     HOP, SAMPLE_RATE, decode_mono, onset_strength, track_beats,
 )
@@ -420,7 +421,7 @@ def decode_small_frames(path: str, duration_s: float, *, ffmpeg: str, hardware: 
     side = FRAME_SIDE
     command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
     if hardware:
-        command += ["-hwaccel", "auto"]
+        command += decode_hwaccel_arguments()
     command += ["-i", str(path), "-an", "-sn",
                 "-vf", f"fps={ANALYSIS_FPS:g},scale={side}:{side}:flags=fast_bilinear,format=gray",
                 "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"]
@@ -488,7 +489,7 @@ def decode_rush_frames(path: str, width: int, height: int, *, ffmpeg: str,
         chain = f"fps={ANALYSIS_FPS:g},{scale_chain(card[0], width, height, card[1])},format=bgr24"
     else:
         if hardware:
-            command += ["-hwaccel", "auto"]
+            command += decode_hwaccel_arguments()
         chain = f"fps={ANALYSIS_FPS:g},scale={width}:{height}:flags=fast_bilinear,format=bgr24"
     command += ["-i", str(path), "-an", "-sn", "-vf", chain,
                 "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"]
@@ -722,9 +723,9 @@ def analyze_rush(media, *, ffmpeg: str, cancel: Callable[[], bool] | None = None
 def analysis_workers() -> int:
     """Rushs analysés en même temps (chacun dans son FFmpeg)."""
 
-    import os
+    from cuvio.services.machine import parallel_jobs
 
-    return max(1, min(4, (os.cpu_count() or 2) // 2))
+    return parallel_jobs(4)
 
 
 # -- plan ------------------------------------------------------------------------------

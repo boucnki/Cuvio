@@ -28,10 +28,12 @@ class TranscriptionWorker(QThread):
         parent: QObject | None = None,
         postprocess=None,
         prelude=None,
+        music_switch: dict | None = None,
     ) -> None:
         super().__init__(parent)
         self._postprocess = postprocess
         self._prelude = prelude
+        self._music_switch = music_switch
         self._project = Project.from_dict(project.to_dict(include_sequences=False))
         self._language = language
         self._service = service
@@ -41,9 +43,55 @@ class TranscriptionWorker(QThread):
         self._cancel_event.set()
         self._service.cancel()
 
+    def _maybe_switch_to_lyrics(self) -> None:
+        """V1.3.0 / V1.4.0 : chaque son sans image (mp3, wav…) est écouté une fois.
+        - Tout le son audible est de la musique -> « Paroles de la musique ».
+        - Une musique accompagne une voix (vidéo, voix off) -> la musique est
+          retirée de ce que Whisper écoute : la voix est transcrite sans son fond."""
+
+        plan = self._music_switch
+        if plan is None or self._cancel_event.is_set():
+            return
+        self.progressChanged.emit(1, "J’écoute les sons du montage (voix ou musique ?)…")
+        try:
+            kinds = plan["check"]()
+        except Exception as exc:  # noqa: BLE001 - doute : transcription habituelle
+            diagnostic_log("transcription_audio_kind_failed", level="WARNING", error=repr(exc)[:200])
+            return
+        music_ids = {clip_id for clip_id, kind in kinds.items() if kind.is_music}
+        diagnostic_log("transcription_audio_kind",
+                       clips={clip_id: kind.as_dict() for clip_id, kind in kinds.items()},
+                       music_clips=len(music_ids), other_sources=plan["other_sources"])
+        if not music_ids:
+            return
+        speech_left = plan["other_sources"] or len(music_ids) < len(kinds)
+        if speech_left:
+            # Seulement la musique sans voix parlée : une voix off posée sur une
+            # musique dans le même fichier reste écoutée.
+            pure = {clip_id for clip_id in music_ids if kinds[clip_id].speech < 0.25}
+            if not pure:
+                return
+            for clip in self._project.timeline.clips:
+                if clip.id in pure:
+                    clip.muted = True
+            self.progressChanged.emit(
+                2, "Musique de fond mise de côté : seule la voix est écoutée.")
+            return
+        if plan.get("project") is None:
+            return
+        self._project = Project.from_dict(plan["project"].to_dict(include_sequences=False))
+        self._prelude, self._postprocess = plan["prelude"], plan["postprocess"]
+        self._language = None
+        self._service.lyrics_mode = True
+        notify = plan.get("notify")
+        if notify is not None:
+            notify()
+        self.progressChanged.emit(2, "Musique détectée : je cherche les paroles de la chanson…")
+
     def run(self) -> None:
         started = time.monotonic()
         try:
+            self._maybe_switch_to_lyrics()
             if self._prelude is not None:
                 # V0.16.2 : paroles cherchées en ligne ; l'écoute qui suit sert
                 # à les caler sur ce qui est vraiment chanté.
@@ -180,6 +228,8 @@ class TranscriptionController(QObject):
                 self.failed.emit("Aucune musique dans cette séquence.")
                 return
             prelude, postprocess = self._lyrics_plan(source, music_clip_id, song)
+        self.auto_lyrics = False
+        music_switch = None if lyrics else self._music_switch_plan(project)
         audible = [
             clip
             for clip in project.timeline.clips
@@ -193,7 +243,7 @@ class TranscriptionController(QObject):
             return
         worker = TranscriptionWorker(
             project, language, self._service, self, postprocess=postprocess,
-            prelude=prelude)
+            prelude=prelude, music_switch=music_switch)
         worker.progressChanged.connect(self.progress)
         worker.transcriptionCompleted.connect(self.completed)
         worker.transcriptionFailed.connect(self.failed)
@@ -211,6 +261,56 @@ class TranscriptionController(QObject):
         )
         self.started.emit()
         worker.start()
+
+    auto_lyrics = False
+    auto_music_detection = True
+
+    def _music_switch_plan(self, project: Project) -> dict | None:
+        if not self.auto_music_detection:
+            return None
+        try:
+            from cuvio.infrastructure.ffmpeg_tools import FFmpegTools
+            from cuvio.services.audio_kind import clip_kind
+            from cuvio.services.fast_audio_mix import audible_clips
+            from cuvio.services.lyrics import lyrics_project, music_clip_for_lyrics
+            from cuvio.services.lyrics_online import guess_song
+
+            clips = audible_clips(project)
+            sound_only = [c for c in clips if not project.media[c.media_id].has_video]
+            if not sound_only:
+                return None
+            other_sources = len(sound_only) < len(clips)
+            switched = prelude = postprocess = None
+            if not other_sources:
+                music = music_clip_for_lyrics(project)
+                if music is not None:
+                    switched = lyrics_project(project)
+                    prelude, postprocess = self._lyrics_plan(
+                        project, None, guess_song(project.media[music.media_id].filename))
+            ffmpeg = FFmpegTools.locate().ffmpeg
+            # Un média écouté une fois (son plus long passage), même coupé en morceaux.
+            longest: dict[str, object] = {}
+            for clip in sound_only:
+                best = longest.get(clip.media_id)
+                if best is None or clip.source_duration_us > best.source_duration_us:
+                    longest[clip.media_id] = clip
+            jobs = {media_id: (project.media[media_id].source_path, int(clip.source_in_us),
+                               int(clip.source_duration_us))
+                    for media_id, clip in longest.items()}
+            members = {clip.id: clip.media_id for clip in sound_only}
+        except Exception as exc:  # noqa: BLE001 - jamais bloquant
+            diagnostic_log("transcription_music_plan_failed", level="WARNING", error=repr(exc)[:200])
+            return None
+
+        def check() -> dict:
+            per_media = {media_id: clip_kind(ffmpeg, *job) for media_id, job in jobs.items()}
+            return {clip_id: per_media[media_id] for clip_id, media_id in members.items()}
+
+        def notify() -> None:
+            self.auto_lyrics = True
+
+        return {"project": switched, "prelude": prelude, "postprocess": postprocess,
+                "check": check, "notify": notify, "other_sources": other_sources}
 
     def _lyrics_plan(self, source: Project, music_clip_id: str | None,
                      song: tuple[str, str] | None):
@@ -231,9 +331,14 @@ class TranscriptionController(QObject):
             source.settings.fps_numerator, source.settings.fps_denominator))))
         if clip is None or media is None:
             return None, None
+        from cuvio.services.lyrics import music_group
+
         path, media_us = media.source_path, int(media.duration_us)
-        clip_start, clip_end = int(clip.timeline_start_us), int(clip.timeline_end_us)
-        source_in, speed = int(clip.source_in_us), max(25.0, float(clip.speed_percent))
+        group = music_group(source, clip)
+        first = group[0]
+        clip_start = int(first.timeline_start_us)
+        clip_end = int(max(c.timeline_end_us for c in group))
+        source_in, speed = int(first.source_in_us), max(25.0, float(first.speed_percent))
         state: dict = {"record": None, "beats": None}
 
         def file_to_timeline(value_us: int) -> int:

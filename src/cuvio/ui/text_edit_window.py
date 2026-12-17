@@ -89,7 +89,7 @@ class TextEditWindow(QDialog):
         super().__init__(parent, Qt.WindowType.Window)
         self.setWindowTitle("Montage par le texte — Cuvio")
         self.setModal(False)
-        self.resize(900, 640)
+        __import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_window(self, 900, 640)
         self._project: Project | None = None
         self._words: list[SpokenWord] = []
         self._pauses: list[Pause] = []

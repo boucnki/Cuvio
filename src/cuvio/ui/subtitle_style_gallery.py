@@ -581,8 +581,21 @@ class SubtitleStyleGallery(QWidget):
             QTimer.singleShot(0, self._load_thumbnails)
 
     def _load_thumbnails(self) -> None:
-        for style_id, button in self._buttons.items():
+        # V1.5.0 : une vignette par tour de boucle (toutes d'un coup : 0,5 s de gel).
+        self._thumbnail_queue = list(self._buttons.items())
+        self._load_next_thumbnail()
+
+    def _load_next_thumbnail(self) -> None:
+        queue = getattr(self, "_thumbnail_queue", [])
+        if not queue:
+            return
+        style_id, button = queue.pop(0)
+        try:
             button.setIcon(QIcon(_thumbnail(style_id, self._thumb)))
+        except RuntimeError:  # fenêtre fermée
+            return
+        if queue:
+            QTimer.singleShot(0, self._load_next_thumbnail)
 
     # -- state --------------------------------------------------------------
 

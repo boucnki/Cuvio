@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from copy import deepcopy
 from math import atan2, ceil, degrees, hypot, radians, cos, sin
 import threading
@@ -152,6 +154,16 @@ def _preview_scale(needed: float) -> float:
 MAX_WARM_SUBTITLE_LAYERS = 300
 
 
+def _render_title_entry(cache, title, settings) -> tuple | None:
+    """Texture d'un titre rendue et chargée hors du fil de l'interface (V1.5.0)."""
+
+    try:
+        descriptor = cache.descriptor(title, settings)
+    except (TitleTextureError, OSError, RuntimeError):
+        return None
+    return _decode_texture_entry(descriptor, 1.0)
+
+
 def _decode_texture_entry(descriptor, scale: float = 1.0) -> tuple | None:
     """Load + convert a cached PNG off the UI thread (QImage is reentrant).
 
@@ -239,6 +251,7 @@ class FrameCanvas(QWidget):
     colorPicked = Signal(object)  # V0.10.9 : (clip_id, fx, fy) pipette du fond vert
     subjectDrawModeChanged = Signal(bool)
     _subjectBoundsReady = Signal()  # V0.13.7 : zone du sujet détouré calculée
+    _titleTextureReady = Signal(str, str, object)  # V1.5.0 : (clé, titre, future)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -1478,6 +1491,8 @@ class FrameCanvas(QWidget):
                     self._store_title_image(cache_key, entry)
                     self._remember_subtitle_image(title, entry)
                 return entry
+        if not subtitle and self._async_titles():
+            return self._title_image_async(cache, title, settings, cache_key)
         try:
             descriptor = cache.descriptor(title, settings)
         except (TitleTextureError, OSError, RuntimeError):
@@ -1527,7 +1542,78 @@ class FrameCanvas(QWidget):
             cell_height,
         )
         self._store_title_image(descriptor.key, entry)
+        self.__dict__.setdefault("_title_last", {})[str(getattr(title, "id", ""))] = entry
         return entry
+
+    # -- V1.5.0 : titres préparés hors de l'interface ------------------------------------
+    # Changer le style d'un titre rendait sa texture (et toutes ses images
+    # animées) sur le fil de l'interface : 0,5 s de gel chez Clément à chaque
+    # préréglage. L'écran garde l'image précédente du titre le temps du rendu.
+
+    def _async_titles(self) -> bool:
+        return self.isVisible() and os.environ.get("CUVIO_SYNC_TITLES") != "1"
+
+    def _title_pool(self):
+        pool = self.__dict__.get("_title_executor")
+        if pool is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cuvio-title-render")
+            self._title_executor = pool
+            self._titleTextureReady.connect(self._on_title_texture_ready)
+        return pool
+
+    def _title_image_async(self, cache, title, settings, cache_key: str):
+        jobs = self.__dict__.setdefault("_title_jobs", {})
+        title_id = str(getattr(title, "id", ""))
+        if cache_key not in jobs:
+            import copy
+
+            snapshot = copy.deepcopy(title)
+            future = self._title_pool().submit(_render_title_entry, cache, snapshot, settings)
+            jobs[cache_key] = future
+
+            def done(finished, key=cache_key, owner=title_id) -> None:
+                try:
+                    self._titleTextureReady.emit(key, owner, finished)
+                except RuntimeError:  # écran fermé entre-temps
+                    pass
+
+            future.add_done_callback(done)
+        return self.__dict__.get("_title_last", {}).get(title_id)
+
+    def _wait_title_image(self, title):
+        """Clic sur un titre pas encore affiché : on attend son rendu (geste voulu)."""
+
+        jobs = self.__dict__.get("_title_jobs") or {}
+        if not jobs or self._project is None:
+            return None
+        try:
+            cache = shared_title_texture_cache()
+            key = self._entry_key(cache.key_for(title, self._settings_for(title)), 1.0)
+        except Exception:  # noqa: BLE001
+            return None
+        future = jobs.get(key)
+        if future is None:
+            return None
+        try:
+            future.result(timeout=15)
+        except Exception:  # noqa: BLE001
+            return None
+        self._on_title_texture_ready(key, str(getattr(title, "id", "")), future)
+        return self._title_images.get(key)
+
+    def _on_title_texture_ready(self, key: str, title_id: str, future) -> None:
+        self.__dict__.setdefault("_title_jobs", {}).pop(key, None)
+        try:
+            entry = future.result()
+        except Exception:  # noqa: BLE001 - titre illisible : rien à afficher
+            entry = None
+        if entry is None:
+            return
+        self._store_title_image(key, entry)
+        self.__dict__.setdefault("_title_last", {})[title_id] = entry
+        self.update()
 
     def _any_ready_state(self, title, cache):
         """Another image of the same caption already on disk (V0.4.9.9): its
@@ -1860,6 +1946,8 @@ class FrameCanvas(QWidget):
     def _title_geometry(self, title) -> dict[str, object] | None:
         frame = self._frame_rect()
         loaded = self._title_image(title)
+        if loaded is None:
+            loaded = self._wait_title_image(title)
         if frame is None or self._project is None or loaded is None:
             return None
         (

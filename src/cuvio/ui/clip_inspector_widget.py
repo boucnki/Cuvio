@@ -558,8 +558,9 @@ class TransitionWorkspaceDialog(QDialog):
         self.transition_id: str | None = None
         self._updating = False
         self.setWindowTitle("Transitions vidéo — Cuvio")
-        self.resize(1220, 820)
-        self.setMinimumSize(900, 620)
+        from cuvio.ui.screen_fit import fit_window
+
+        fit_window(self, 1220, 820, 900, 620)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)

@@ -81,7 +81,7 @@ def analysis_range(clip: TimelineClip, media: MediaAsset) -> tuple[int, int]:
 
 def _escape_filter_path(value: str) -> str:
     normalized = str(value).replace("\\", "/")
-    return normalized.replace(":", "\\:").replace("'", "\\'")
+    return normalized.replace(":", "\\:").replace("'", "\\'\\''")
 
 
 def _instance_name(text: str) -> str:

@@ -307,7 +307,7 @@ def _clip_motion_sampled(ffmpeg: str, media, clip, width: int, height: int,
                          cancel=None, progress=None) -> list[tuple[float, float]]:
     from concurrent.futures import ThreadPoolExecutor
 
-    from cuvio.services.auto_reframe import PARALLEL_GRABS, _grab_pair
+    from cuvio.services.auto_reframe import _grab_pair, _grab_workers
 
     duration = clip.source_duration_us / 1e6
     count = int(min(MOTION_MAX_SAMPLES, max(2, duration / 2)))
@@ -315,7 +315,7 @@ def _clip_motion_sampled(ffmpeg: str, media, clip, width: int, height: int,
     offsets = [min(duration - 0.3, (i + 0.5) * step) for i in range(count)]
     start = clip.source_in_us / 1e6
     out: list[tuple[float, float]] = []
-    pool = ThreadPoolExecutor(max_workers=PARALLEL_GRABS)
+    pool = ThreadPoolExecutor(max_workers=_grab_workers())
     try:
         futures = [pool.submit(_grab_pair, ffmpeg, media.source_path, start + max(0.0, t),
                                width, height) for t in offsets]

@@ -9,6 +9,7 @@ from uuid import uuid4
 from dataclasses import dataclass
 from pathlib import Path
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.core.models import MediaAsset
 from cuvio.infrastructure.ffmpeg_tools import FFmpegTools, spawn_ffmpeg_process
 from cuvio.engines.render_plan import hdr_to_sdr_filters
@@ -204,7 +205,7 @@ class PreviewProxyService:
                 raise RuntimeError("Décodage CUDA indisponible.")
             command.extend(["-hwaccel", "cuda"])
         elif hardware_decode:
-            command.extend(["-hwaccel", "auto"])
+            command.extend(decode_hwaccel_arguments())
         command.extend(
             [
                 "-i",
@@ -382,7 +383,7 @@ class PreviewProxyService:
             elif cuda_decode:
                 command.extend(["-hwaccel", "cuda"])
             elif hardware_decode:
-                command.extend(["-hwaccel", "auto"])
+                command.extend(decode_hwaccel_arguments())
             command.extend([
                 "-ss", f"{start / 1_000_000:.6f}", "-t", f"{(end - start) / 1_000_000:.6f}",
                 "-i", media.source_path,

@@ -3,6 +3,7 @@ from __future__ import annotations
 import faulthandler
 import os
 import sys
+import time
 import traceback
 from datetime import UTC, datetime
 from pathlib import Path
@@ -109,6 +110,14 @@ def main() -> int:
     crash_log_path = _enable_crash_diagnostics()
     initialize_diagnostics(__version__)
     diagnostic_log("legacy_cutdeck_migration", **{k: v for k, v in legacy_report.items()})
+    try:  # V1.6.0 : programmes de Cuvio en « Hautes performances » (carte la plus puissante)
+        from cuvio.services.gpu_preference import ensure_high_performance
+
+        gpu_report = ensure_high_performance()
+        if gpu_report:
+            diagnostic_log("gpu_preference", programs=gpu_report)
+    except Exception:  # noqa: BLE001 - jamais bloquant
+        pass
     try:  # V1.0.0 : version installée par Cuvio-Setup.exe -> modèles d'IA en tâche de fond
         from cuvio.firstrun import start_in_background
         start_in_background()
@@ -121,7 +130,8 @@ def main() -> int:
 
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
-    _load_stylesheet(app)
+    # V1.5.0 : la feuille de style est posée après la construction de la fenêtre
+    # (chaque widget ajouté re-calculait son style : -35 % de temps de construction).
     _install_exception_handler(crash_log_path)
     from cuvio.services.bundled_fonts import (
         BUNDLED_FONT_FAMILIES,
@@ -193,7 +203,12 @@ def main() -> int:
         return 2
 
     splash = _show_splash(app)
-    from cuvio.ui.main_window import MainWindow
+    # V1.5.0 : pendant que Windows prépare le son (jusqu'à 4 s chez Clément, sur le
+    # fil principal), le code de la fenêtre se charge en parallèle (2,5 s).
+    import threading
+
+    preload = threading.Thread(target=_preload_interface, name="cuvio-preload", daemon=True)
+    preload.start()
 
     icon = QIcon()
     for name in ("cuvio.ico", "cuvio.png"):
@@ -206,17 +221,24 @@ def main() -> int:
     else:
         window_icon = None
 
-    _probe_audio_output(app)
+    _probe_audio_output(app, splash)
+    preload.join()
+    from cuvio.ui.main_window import MainWindow
+
+    started_window = time.monotonic()
     window = MainWindow()
+    _load_stylesheet(app)
+    diagnostic_log("main_window_built",
+                   elapsed_ms=round((time.monotonic() - started_window) * 1000))
     if window_icon is not None:
         window.setWindowIcon(window_icon)  # icône de la barre des tâches
     window.show()
     if splash is not None:
         splash.finish(window)
-    # V1.1.0 : avis de mise à jour (version installée), 8 s après l'ouverture, sans bloquer.
+    # V1.1.0 : avis de mise à jour (version installée), 3 s après l'ouverture, sans bloquer.
     try:
         from PySide6.QtCore import QTimer
-        QTimer.singleShot(8000, window.check_updates_on_startup)
+        QTimer.singleShot(3000, window.check_updates_on_startup)
     except Exception:  # noqa: BLE001
         pass
     # V0.13.9 : un blocage de l'interface est noté avec son origine.
@@ -252,7 +274,18 @@ def _show_splash(app):
         return None
 
 
-def _probe_audio_output(app) -> None:
+def _preload_interface() -> None:
+    """Importe le code de la fenêtre (modules Python seulement, aucun widget)."""
+
+    try:
+        import importlib
+
+        importlib.import_module("cuvio.ui.main_window")
+    except Exception:  # noqa: BLE001 - l'import principal dira l'erreur
+        pass
+
+
+def _probe_audio_output(app, splash=None) -> None:
     """V0.16.2 : première lecture de la sortie audio de Windows, avant la
     fenêtre, derrière un message. Elle coûte jusqu'à 12 s sur certains PC
     (cartes son virtuelles) et bloque l'interface où qu'on la lance : mieux
@@ -265,13 +298,21 @@ def _probe_audio_output(app) -> None:
         return
     from PySide6.QtWidgets import QLabel
 
-    splash = QLabel("Cuvio\n\nPréparation du son de Windows…")
-    splash.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    splash.setWindowFlags(Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
-    splash.setStyleSheet("background:#151a22;color:#e8ecf2;font-size:15px;padding:28px;"
-                         "border:1px solid #2a3342;")
-    splash.resize(360, 150)
-    splash.show()
+    own = splash is None
+    if own:
+        splash = QLabel("Cuvio\n\nPréparation du son de Windows…")
+        splash.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        splash.setWindowFlags(Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
+        splash.setStyleSheet("background:#151a22;color:#e8ecf2;font-size:15px;padding:28px;"
+                             "border:1px solid #2a3342;")
+        splash.resize(360, 150)
+        splash.show()
+    else:
+        from PySide6.QtGui import QColor
+
+        splash.showMessage("Préparation du son de Windows…",
+                           Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter,
+                           QColor("#A99FC0"))
     app.processEvents()
     started = time.monotonic()
     try:
@@ -282,8 +323,9 @@ def _probe_audio_output(app) -> None:
     except Exception as exc:  # noqa: BLE001 - la lecture refera l'essai
         name = f"erreur : {exc}"
     finally:
-        splash.close()
-        splash.deleteLater()
+        if own:
+            splash.close()
+            splash.deleteLater()
     from cuvio.services.diagnostic_service import diagnostic_log
 
     diagnostic_log("audio_startup_probe", elapsed_ms=round((time.monotonic() - started) * 1000),

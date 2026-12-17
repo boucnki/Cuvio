@@ -356,7 +356,8 @@ class TransitionPropertiesDialog(QDialog):
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setMinimumHeight(570 if self.family == "dynamic" else 440)
+        scroll.setMinimumHeight(__import__("cuvio.ui.screen_fit", fromlist=["x"]).fit_height(
+            self, 570 if self.family == "dynamic" else 440))
         scroll.setWidget(panel)
         layout.addWidget(scroll)
         layout.addWidget(buttons)

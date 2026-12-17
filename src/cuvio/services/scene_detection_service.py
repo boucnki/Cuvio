@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.core.exceptions import AnalysisCancelled, AnalysisError
 from cuvio.core.models import MediaAsset, TimelineClip
 from cuvio.engines.ai import (
@@ -322,7 +323,7 @@ class SceneDetectionService:
             "1",
         ]
         if hardware_decode:
-            command.extend(["-hwaccel", "auto"])
+            command.extend(decode_hwaccel_arguments())
         command.extend(
             [
                 "-ss",

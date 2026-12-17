@@ -1,11 +1,23 @@
-# Cuvio V1.2.2 — lecture et export compatibles avec FFmpeg récent
+# Cuvio V1.6.0 — toujours la carte graphique la plus performante
 
-- **Bug corrigé (V1.2.0/1.2.1)** : « Le moteur de lecture a échoué — Unrecognized option
-  'filter_complex_script' ». L'installateur embarquait un FFmpeg de développement (« master »)
-  qui a supprimé cette option (obsolète depuis FFmpeg 7.0). Cuvio utilise maintenant
-  `-/filter_complex <fichier>` (FFmpeg ≥ 7) et garde l'ancienne option pour FFmpeg < 7 ; la
-  lecture, l'export, le son et les transitions sont concernés (10 endroits).
-- **FFmpeg figé sur la branche stable 8.1** dans la fabrication de l'installateur (plus jamais
-  « master », qui change sans prévenir). Les installations existantes gardent leur FFmpeg :
-  la mise à jour du code suffit à les réparer.
-- Tests : toute la suite a été rejouée avec le FFmpeg « master » de Clément.
+Chez Clément (portable Intel UHD + NVIDIA GTX 1650 Max-Q), l'export prenait l'encodeur
+Intel Quick Sync au lieu de la NVIDIA, et Windows donnait la carte Intel aux programmes.
+
+- **Préférence Windows « Hautes performances »** : au lancement, Cuvio inscrit son moteur
+  Python, FFmpeg, ffprobe et Cuvio.exe comme le ferait Paramètres > Affichage > Graphisme
+  (sans droits administrateur). Un choix déjà fait à la main est respecté.
+  `CUVIO_GPU_PREFERENCE=0` désactive ce réglage.
+- **Encodage** : NVIDIA (NVENC), puis AMD (AMF), puis Intel (Quick Sync) — avant : Intel
+  passait avant AMD.
+- **Décodage** : quand la voie NVIDIA (CUDA) marche sur le PC, elle est demandée
+  explicitement (« -hwaccel cuda ») au lieu de laisser FFmpeg choisir (souvent l'Intel).
+- **Lecture des originaux lourds** : avec une carte NVIDIA ou AMD en plus de l'Intel,
+  Direct3D 11 (qui suit la préférence) passe avant Quick Sync. Le profil matériel est refait
+  au premier lancement.
+- **Détourage, suivi (DirectML)** : sur la carte « hautes performances » (avant : carte n°0,
+  souvent l'Intel).
+- **FFmpeg mis à jour par la mise à jour légère** : la Release publie aussi un paquet
+  `Cuvio-FFmpeg-X.Y.Z.zip`, téléchargé seulement quand FFmpeg change. Le FFmpeg de
+  développement installé par la 1.0/1.1 (cause probable du refus de la NVIDIA : pilote
+  trop ancien pour ce FFmpeg) est remplacé par le FFmpeg 8.1 stable.
+- Le diagnostic dit pourquoi la NVIDIA n'encode pas, si c'est encore le cas.

@@ -13,7 +13,9 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QProgressDialog, QWidge
 from cuvio import __version__, updater
 from cuvio.services.diagnostic_service import diagnostic_log
 
-CHECK_INTERVAL_S = 24 * 3600
+# V1.2.3 : une vérification à chaque ouverture (appel léger), puis toutes les 3 h si Cuvio reste ouvert.
+CHECK_INTERVAL_S = 60
+RECHECK_EVERY_MS = 3 * 3600 * 1000
 SETTING_LAST_CHECK = "update/last_check"
 SETTING_SKIPPED = "update/skipped_version"
 
@@ -46,6 +48,17 @@ class UpdateController(QObject):
         if time.time() - last < CHECK_INTERVAL_S:
             return
         settings.setValue(SETTING_LAST_CHECK, time.time())
+        self._check(manual=False)
+        if not hasattr(self, "_timer"):
+            from PySide6.QtCore import QTimer
+            self._timer = QTimer(self)
+            self._timer.setInterval(RECHECK_EVERY_MS)
+            self._timer.timeout.connect(self._periodic_check)
+            self._timer.start()
+
+    def _periodic_check(self) -> None:
+        if getattr(self, "_dismissed_this_session", False) or self._dialog is not None:
+            return
         self._check(manual=False)
 
     def check_manually(self) -> None:
@@ -90,6 +103,7 @@ class UpdateController(QObject):
         skip = box.addButton("Ignorer cette version", QMessageBox.ButtonRole.DestructiveRole)
         box.exec()
         clicked = box.clickedButton()
+        self._dismissed_this_session = clicked is not install
         if clicked is skip:
             QSettings().setValue(SETTING_SKIPPED, info["version"])
         elif clicked is install:
@@ -113,6 +127,7 @@ class UpdateController(QObject):
         def work() -> None:
             try:
                 package = updater.stage_update(info, lambda done, total: self._progress.emit(done, total))
+                self._ffmpeg_pack = info.get("ffmpeg_pack")
                 self._staged.emit(package, "")
             except RuntimeError as error:
                 self._staged.emit(None, str(error))
@@ -138,7 +153,7 @@ class UpdateController(QObject):
                 QMessageBox.warning(self._window, "Mise à jour", error)
             return
         try:
-            updater.launch_apply(package)
+            updater.launch_apply(package, getattr(self, "_ffmpeg_pack", None))
         except OSError as failure:
             QMessageBox.warning(self._window, "Mise à jour", f"Lancement impossible : {failure}")
             return

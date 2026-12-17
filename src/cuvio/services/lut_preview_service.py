@@ -227,4 +227,4 @@ class LutPreviewService:
     @staticmethod
     def _escape_filter_path(value: str) -> str:
         normalized = str(value).replace("\\", "/")
-        return normalized.replace(":", "\\:").replace("'", "\\'")
+        return normalized.replace(":", "\\:").replace("'", "\\'\\''")

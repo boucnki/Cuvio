@@ -19,6 +19,7 @@ import threading
 from pathlib import Path
 from typing import Callable
 
+from cuvio.services.hardware_profile import decode_hwaccel_arguments
 from cuvio.core.models import MediaAsset
 from cuvio.core.models.media import decoder_arguments
 from cuvio.infrastructure.ffmpeg_tools import HIDDEN_PROCESS_FLAGS, FFmpegTools
@@ -101,7 +102,7 @@ def render_reversed(
                 encoder = encoders[0]
             command = [
                 ffmpeg, "-v", "error", "-y", *decoder_arguments(media),
-                *(["-hwaccel", "auto"] if hardware and not media.has_alpha else []),
+                *(decode_hwaccel_arguments() if hardware and not media.has_alpha else []),
                 "-ss", f"{a / 1e6:.6f}", "-t", f"{(b - a) / 1e6:.6f}", "-i", media.source_path,
                 "-map", "0:v:0", "-vf", f"fps={fps:.6f},reverse,format=yuv420p",
                 *_reverse_encoder_arguments(encoder), "-g", str(max(1, round(fps))),
@@ -145,7 +146,7 @@ def render_reversed(
                 future.result()
         listing = work / "parts.txt"
         listing.write_text(
-            "".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8"
+            "".join("file '" + p.as_posix().replace("'", "'\\''") + "'\n" for p in parts), encoding="utf-8"
         )
         temporary = destination.with_suffix(".tmp.mp4")
         result = subprocess.run(

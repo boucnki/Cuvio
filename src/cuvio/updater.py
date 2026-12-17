@@ -91,6 +91,10 @@ def parse_release(release: dict) -> dict | None:
             info["sha_url"] = url
         elif re.fullmatch(r"Cuvio-Setup-.*\.exe", name):
             info["setup_url"] = url
+        elif re.fullmatch(r"Cuvio-FFmpeg-.*\.zip", name):
+            info["ffmpeg_url"] = url
+        elif re.fullmatch(r"Cuvio-FFmpeg-.*\.zip\.sha256", name):
+            info["ffmpeg_sha_url"] = url
     return info
 
 
@@ -178,12 +182,47 @@ def stage_update(info: dict, progress: Callable[[int, int], None] | None = None)
     if expected and sha256_of(package) != expected:
         package.unlink(missing_ok=True)
         raise RuntimeError("Le fichier téléchargé est altéré (empreinte différente).")
-    if not engine_compatible(read_manifest(package)):
+    manifest = read_manifest(package)
+    if not engine_compatible(manifest):
         raise RuntimeError("engine")
+    info["ffmpeg_pack"] = _stage_ffmpeg(info, manifest)
     return package
 
 
-def launch_apply(package: Path) -> None:
+def installed_ffmpeg_stamp() -> str:
+    try:
+        return (app_dir() / "tools" / "ffmpeg-stamp.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def ffmpeg_needed(manifest: dict) -> bool:
+    """V1.6.0 : la version publiée embarque un autre FFmpeg que celui installé."""
+
+    wanted = str(manifest.get("ffmpeg_stamp", "")).strip()
+    return bool(wanted) and wanted != installed_ffmpeg_stamp()
+
+
+def _stage_ffmpeg(info: dict, manifest: dict) -> Path | None:
+    """Paquet FFmpeg (une centaine de Mo) téléchargé seulement s'il a changé."""
+
+    if not ffmpeg_needed(manifest) or not info.get("ffmpeg_url"):
+        return None
+    pack = updates_folder() / f"Cuvio-FFmpeg-{info['version']}.zip"
+    try:
+        download(info["ffmpeg_url"], pack)
+        expected = ""
+        if info.get("ffmpeg_sha_url"):
+            expected = _get(info["ffmpeg_sha_url"], 30).decode("utf-8", "ignore").split()[0].lower()
+    except OSError as error:
+        raise RuntimeError(f"Téléchargement de FFmpeg impossible : {error}") from error
+    if expected and sha256_of(pack) != expected:
+        pack.unlink(missing_ok=True)
+        raise RuntimeError("Le FFmpeg téléchargé est altéré (empreinte différente).")
+    return pack
+
+
+def launch_apply(package: Path, ffmpeg_pack: Path | None = None) -> None:
     """Lance, hors de Cuvio, le script qui remplace le code après la fermeture."""
     helper = Path(tempfile.mkdtemp(prefix="cuvio-maj-")) / "apply_update.py"
     shutil.copyfile(Path(__file__).with_name("apply_update.py"), helper)
@@ -191,5 +230,6 @@ def launch_apply(package: Path) -> None:
     exe = python.with_name("python.exe") if python.name.lower() == "pythonw.exe" else python
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
     subprocess.Popen([str(exe), str(helper), str(package), str(app_dir()), str(os.getpid()),
-                      str(app_dir() / "Cuvio.exe")], creationflags=flags, close_fds=True,
+                      str(app_dir() / "Cuvio.exe"), str(ffmpeg_pack or "")],
+                     creationflags=flags, close_fds=True,
                      cwd=str(helper.parent))

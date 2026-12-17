@@ -89,6 +89,13 @@ _HALLUCINATIONS = (
 )
 
 
+_CREDIT_LINE = re.compile(
+    r"^(sous-?titr(es|age)( fran[cç]ais)?( r[ée]alis[ée]e?s?)? (par|de)\b"
+    r"|subtitles? (by|from)\b|captions? by\b|transcri(bed|ption) by\b"
+    r"|untertitel (von|im auftrag)\b|subt[ií]tulos (por|realizados por)\b"
+    r"|sottotitoli (a cura di|creati da)\b)")
+
+
 def is_hallucination(segment: Any) -> bool:
     """Phrase inventée sur un silence (V0.13.4)."""
 
@@ -97,6 +104,10 @@ def is_hallucination(segment: Any) -> bool:
     if not text:
         return False
     if "amara.org" in text or "radio-canada" in text or text.startswith("sous-titrage st"):
+        return True
+    # V1.3.0 : générique inventé sur une musique (« Sous-titres par Jérémy Diaz »
+    # chez Clément) : personne ne prononce ces mots dans une vidéo.
+    if _CREDIT_LINE.match(text):
         return True
     if text in _HALLUCINATIONS:
         no_speech = float(getattr(segment, "no_speech_prob", 0.0) or 0.0)
@@ -1279,6 +1290,28 @@ class TranscriptionService:
     def _no_render(*_args, **_kwargs) -> None:
         return None
 
+    def _direct_audio(self, project: Project, cancel=None, progress_callback=None):
+        """Son mono 16 kHz du montage, sans passer par le rendu complet (V1.3.0)."""
+
+        from cuvio.infrastructure.ffmpeg_tools import FFmpegTools
+        from cuvio.services.fast_audio_mix import fast_mix
+
+        if self.lyrics_mode:
+            legacy = self._lyrics_audio(project)
+            if legacy is not None:
+                return legacy
+        tools = getattr(self.export_engine, "tools", None)
+        ffmpeg = getattr(tools, "ffmpeg", None) or FFmpegTools.locate().ffmpeg
+        try:
+            return fast_mix(
+                project, ffmpeg, cancel=cancel, normalize=not self.lyrics_mode,
+                progress=(lambda fraction: progress_callback(
+                    round(fraction * 25), f"Préparation de l’audio… {round(fraction * 100)} %"))
+                if progress_callback else None)
+        except Exception as exc:  # noqa: BLE001 - repli : rendu complet
+            diagnostic_log("fast_audio_mix_failed", level="WARNING", error=repr(exc)[:300])
+            return None
+
     def _lyrics_audio(self, project: Project):
         """Son de la musique seule, mono 16 kHz, placé à son temps dans la
         séquence (silence avant). None : on garde le mixage habituel."""
@@ -1327,6 +1360,34 @@ class TranscriptionService:
             self.model_size = settings["model"]
             self._model = None
 
+    def _adapt_to_hardware(self, progress_callback=None) -> None:
+        """V1.3.0 : « Précis » (large-v3, 32 couches de décodage) sur un PC sans carte
+        NVIDIA prenait 5 à 10 fois plus de temps que « Rapide » (large-v3-turbo, même
+        oreille, 4 couches) pour un gain minime : sans CUDA, Cuvio prend « Rapide »."""
+
+        if self._model_factory is not None or self.model_size != FRENCH_HIGH_ACCURACY_MODEL:
+            return
+        if os.environ.get("CUVIO_TRANSCRIPTION_KEEP_MODEL") == "1":
+            return
+        if os.environ.get("CUVIO_TRANSCRIPTION_CPU") == "1":
+            device = "cpu"
+        else:
+            try:
+                device = transcription_device()[0]
+            except Exception:  # noqa: BLE001
+                device = "cpu"
+        if device == "cuda":
+            return
+        self.model_size = FAST_MODEL
+        self._model = None
+        self.hardware_note = ("Pas de carte NVIDIA : qualité « Rapide » utilisée "
+                              "(même écoute, bien plus rapide sur ce PC).")
+        diagnostic_log("transcription_model_adapted", model=FAST_MODEL, reason="no_cuda")
+        if progress_callback:
+            progress_callback(28, self.hardware_note)
+
+    hardware_note = ""
+
     def _precise(self) -> bool:
         return self.model_size == TRANSCRIPTION_PROFILES["precise"]["model"]
 
@@ -1370,9 +1431,10 @@ class TranscriptionService:
         try:
             with tempfile.TemporaryDirectory(prefix="cutdeck_transcription_", ignore_cleanup_errors=True) as folder:
                 audio_path = Path(folder) / "timeline.wav"
-                direct = self._lyrics_audio(project) if self.lyrics_mode else None
-                # V0.16.2 : la musique est lue directement (1 à 2 s) au lieu d'un
-                # mixage complet du montage (60 s chez Clément).
+                # V1.3.0 : le son du montage est mixé directement (chaque clip décodé
+                # seul) pour toutes les transcriptions, plus seulement les paroles :
+                # 86 s -> quelques secondes chez Clément, bien plus sur un PC modeste.
+                direct = self._direct_audio(project, cancel, progress_callback)
                 (self._no_render if direct is not None else self.export_engine.render_audio_mix)(
                     project,
                     audio_path,
@@ -1400,6 +1462,7 @@ class TranscriptionService:
                         )
                         else "Téléchargement du modèle (une seule fois)…",
                     )
+                self._adapt_to_hardware(progress_callback)
                 load_started = time.monotonic()
                 model = self._load_model()
                 load_ms = round((time.monotonic() - load_started) * 1_000)
@@ -1412,8 +1475,13 @@ class TranscriptionService:
                 # appliquer l'indice de ponctuation de cette langue.
                 self.last_language = language or ""
                 self.last_language_probability = None
+                # V1.4.0 : carte de la parole (YAMNet + Silero) : la voix sous une
+                # musique ou un bruit de fond n'est plus sautée.
+                speech_plan = self._speech_plan(audio_path, progress_callback)
                 if not language:
-                    detected = self._detect_language(model, audio_path)
+                    detected = self._detect_language(
+                        model, _speech_sample(audio_path, speech_plan) if speech_plan
+                        else audio_path)
                     if detected:
                         language, self.last_language_probability = detected
                         self.last_language = language
@@ -1441,6 +1509,16 @@ class TranscriptionService:
                     "log_prob_threshold": -1.0,
                     "no_speech_threshold": 0.8 if SENSITIVE_MODE else 0.6,
                 }
+                if speech_plan is not None:
+                    regions, smap = speech_plan
+                    decode_options["vad_filter"] = False
+                    decode_options.pop("vad_parameters", None)
+                    decode_options["_regions"] = regions
+                    decode_options["_speech_map"] = smap
+                    if smap.background_share >= 0.3:
+                        # Voix couverte : Whisper doute plus souvent, on garde ses mots.
+                        decode_options["no_speech_threshold"] = 0.85
+                        decode_options["log_prob_threshold"] = -1.2
                 if self.lyrics_mode:
                     decode_options["vad_filter"] = False
                     decode_options.pop("vad_parameters", None)
@@ -1488,7 +1566,7 @@ class TranscriptionService:
                     consumed: list[Any] = []
                     for segment in segments:
                         self._raise_if_cancelled(cancel)
-                        if is_hallucination(segment):
+                        if is_hallucination(segment) or _unsupported(segment, speech_plan):
                             diagnostic_log("transcription_hallucination_dropped",
                                            text=str(getattr(segment, "text", ""))[:120])
                             continue
@@ -1614,7 +1692,57 @@ class TranscriptionService:
                        confident=probability >= LANGUAGE_CONFIDENCE)
         return (code, probability) if code else None
 
+    def _speech_plan(self, audio: Any, progress_callback=None):
+        """(passages parlés, carte YAMNet) ou None : on garde alors le filtre de
+        silence de Whisper. Seulement avec le vrai modèle (les essais simulés gardent
+        l'ancien chemin) et hors paroles de musique."""
+
+        import numpy as np
+
+        if self._model_factory is not None or self.lyrics_mode:
+            return None
+        if os.environ.get("CUVIO_SPEECH_MAP") == "0" or not isinstance(audio, np.ndarray):
+            return None
+        started = time.monotonic()
+        try:
+            from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+            from cuvio.services.audio_kind import speech_map, speech_regions
+
+            if progress_callback:
+                progress_callback(30, "Repérage de la parole (même sous la musique)…")
+            parameters = SENSITIVE_VAD_PARAMETERS if SENSITIVE_MODE else VAD_PARAMETERS
+            silero = [(c["start"] / WHISPER_SAMPLE_RATE, c["end"] / WHISPER_SAMPLE_RATE)
+                      for c in get_speech_timestamps(audio, VadOptions(**parameters))]
+            smap = speech_map(audio)
+            duration = audio.size / WHISPER_SAMPLE_RATE
+            regions = speech_regions(smap, duration, extra=silero)
+        except Exception as exc:  # noqa: BLE001 - modèle absent : ancien chemin
+            diagnostic_log("transcription_speech_map_failed", level="WARNING", error=repr(exc)[:300])
+            return None
+        if not regions:
+            return None
+        covered = sum(b - a for a, b in regions)
+        diagnostic_log(
+            "transcription_speech_map", regions=len(regions), speech_s=round(covered, 1),
+            silero_s=round(sum(b - a for a, b in silero), 1), duration_s=round(duration, 1),
+            background_share=round(smap.background_share, 2),
+            elapsed_ms=round((time.monotonic() - started) * 1000))
+        return regions, smap
+
     def _decode(self, model: Any, audio_path: Any, options: dict[str, Any], batched: bool, device: str):
+        options = dict(options)
+        regions = options.pop("_regions", None)
+        smap = options.pop("_speech_map", None)
+        if regions:
+            if batched:
+                from cuvio.services.audio_kind import split_for_batches
+
+                options["clip_timestamps"] = [
+                    {"start": int(a * WHISPER_SAMPLE_RATE), "end": int(b * WHISPER_SAMPLE_RATE)}
+                    for a, b in split_for_batches(regions, smap)]
+            else:
+                options["clip_timestamps"] = [value for pair in regions for value in pair]
         if batched:
             try:
                 from faster_whisper import BatchedInferencePipeline
@@ -1808,6 +1936,37 @@ def _whisper_input(audio: Any) -> Any:
     """Tableau numpy tel quel, chemin converti en texte."""
 
     return audio if hasattr(audio, "dtype") else str(audio)
+
+
+def _speech_sample(audio: Any, plan, limit_s: float = 30.0):
+    """Les 30 premières secondes de parole, mises bout à bout : la langue est
+    reconnue sur la voix, pas sur l'intro musicale (V1.4.0)."""
+
+    import numpy as np
+
+    regions = plan[0] if plan else []
+    parts, total = [], 0
+    for start, end in regions:
+        a, b = int(start * WHISPER_SAMPLE_RATE), int(end * WHISPER_SAMPLE_RATE)
+        piece = audio[a:b]
+        parts.append(piece)
+        total += piece.size
+        if total >= limit_s * WHISPER_SAMPLE_RATE:
+            break
+    return np.ascontiguousarray(np.concatenate(parts), np.float32) if parts else audio
+
+
+def _unsupported(segment: Any, plan) -> bool:
+    """Phrase posée sur un passage où personne ne parle (ni chant) d'après YAMNet,
+    et dont Whisper lui-même doute : inventée (V1.4.0)."""
+
+    if not plan:
+        return False
+    smap = plan[1]
+    start = float(getattr(segment, "start", 0.0) or 0.0)
+    end = float(getattr(segment, "end", start) or start)
+    no_speech = float(getattr(segment, "no_speech_prob", 0.0) or 0.0)
+    return smap.speech_at(start, end) < 0.03 and no_speech > 0.4
 
 
 def load_whisper_audio(path: str | Path) -> Any:

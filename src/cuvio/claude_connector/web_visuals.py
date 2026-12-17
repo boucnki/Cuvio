@@ -39,7 +39,7 @@ from PySide6.QtCore import QSettings, QTimer
 
 from cuvio.claude_connector.tools import Reply, micro, seconds
 
-USER_AGENT = "Cuvio/1.2.2 (logiciel de montage video gratuit pour Windows)"
+USER_AGENT = "Cuvio/1.6.0 (logiciel de montage video gratuit pour Windows)"
 TIMEOUT_S = 20
 MAX_DOWNLOAD_BYTES = 400 * 1024 * 1024
 SETTING_PEXELS = "claude/cle_pexels"
@@ -277,11 +277,11 @@ def _title_from_url(url: str, fallback: str) -> str:
 # -- clés ------------------------------------------------------------------------------------
 
 
-# V0.18.7 : clé Pixabay intégrée par défaut (désormais dans default_keys.json, V1.2.2) (la variable d'environnement, puis le menu
+# V0.18.7 : clé Pixabay intégrée par défaut (désormais dans default_keys.json, V1.0.0) (la variable d'environnement, puis le menu
 # Claude › Clés des banques d'images, la remplacent). Pexels : pas de clé disponible pour l'instant.
 # V0.18.8 : clé Freesound de Clément aussi (sons et musiques, voir web_audio.py).
 def _load_default_keys() -> dict[str, str]:
-    """V1.2.2 : les clés de la version de développement vivent dans resources/default_keys.json.
+    """V1.0.0 : les clés de la version de développement vivent dans resources/default_keys.json.
 
     Ce fichier n'est PAS mis dans l'installateur public (CONSTRUIRE_INSTALLATEUR le retire) : le
     public saisit ses propres clés dans Claude › Clés des banques d'images."""

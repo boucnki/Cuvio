@@ -145,7 +145,7 @@ def _mask_dir() -> Path:
 
 
 def _escape(path: Path) -> str:
-    return str(path).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+    return str(path).replace("\\", "/").replace(":", "\\:").replace("'", "\\'\\''")
 
 
 def reveal_mask(width: int, height: int, *, text: str = "", logo_path: str = "") -> tuple[Path, float, float] | None:

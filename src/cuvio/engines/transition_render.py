@@ -834,7 +834,7 @@ def _append_studio_sprite(
 
 def _escape_transition_filter_path(value: Path) -> str:
     normalized = str(value).replace("\\", "/")
-    return normalized.replace(":", "\\:").replace("'", "\\'")
+    return normalized.replace(":", "\\:").replace("'", "\\'\\''")
 
 
 def _transition_alpha_filter(kind: str, direction: str, span_us: int) -> str:
