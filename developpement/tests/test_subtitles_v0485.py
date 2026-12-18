@@ -173,6 +173,7 @@ class FontAndCacheTests(unittest.TestCase):
             cache.max_bytes = 3 * 20_000
             for index in range(8):
                 cache.descriptor(TitleClip(id=str(index), text=f"t{index}"), Project().settings)
+            cache.wait_pruned()  # V1.9.0 : élagué par un fil à part
             pngs = list(Path(directory).glob("*.png"))
             self.assertLessEqual(sum(p.stat().st_size for p in pngs), 3 * 20_000)
             self.assertGreaterEqual(len(pngs), 1)

@@ -31,10 +31,11 @@ class AnalysisInput:
     path: str
     hardware: bool      # ajouter « -hwaccel auto » avant « -i »
     proxy: bool
+    codec: str = ""
 
     def input_args(self, hardware: bool | None = None) -> list[str]:
         use = self.hardware if hardware is None else hardware
-        return (decode_hwaccel_arguments() if use else []) + ["-i", self.path]
+        return (decode_hwaccel_arguments(self.codec or None) if use else []) + ["-i", self.path]
 
 
 def _proxy_long_side(media: MediaAsset) -> float:
@@ -70,7 +71,7 @@ def analysis_input(media: MediaAsset, needed_long_side: int) -> AnalysisInput:
         proxy = cached_preview_proxy(media)
         if proxy is not None:
             return AnalysisInput(str(proxy), False, True)
-    return AnalysisInput(str(media.source_path), heavy, False)
+    return AnalysisInput(str(media.source_path), heavy, False, str(media.video_codec or ""))
 
 
 __all__ = ["AnalysisInput", "analysis_input", "cached_preview_proxy"]

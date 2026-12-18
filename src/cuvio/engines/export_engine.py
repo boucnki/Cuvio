@@ -1466,7 +1466,7 @@ class ExportEngine:
                     and not media.has_alpha
                     and media.width * media.height >= 1920 * 1080
                 ):
-                    arguments.extend(decode_hwaccel_arguments())
+                    arguments.extend(decode_hwaccel_arguments(media.video_codec))
                     hardware_inputs += 1
                     self.hardware_decode_used = True
                 elif heavy and heavy_threads and not audio_only:

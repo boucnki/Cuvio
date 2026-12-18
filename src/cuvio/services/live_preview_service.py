@@ -8,7 +8,7 @@ from math import ceil, hypot
 from pathlib import Path
 import threading
 
-from cuvio.services.hardware_profile import decode_hwaccel_arguments
+from cuvio.services.hardware_profile import SOFTWARE_ONLY_CODECS, decode_hwaccel_arguments
 from cuvio.infrastructure.ffmpeg_tools import filter_complex_file_option
 from cuvio.core.keyframes import PropertyKeyframe, normalized_property_keyframes
 from cuvio.core.models import Project, TimelineClip, TimelineTransition, TitleClip
@@ -686,7 +686,7 @@ class LivePreviewService:
                 ) + gpu_rotation_filters(rotation)
             elif hardware_decode and media.has_video and not media.is_image \
                     and not media.has_alpha and benefits_from_hardware_decode(media):
-                command.extend(decode_hwaccel_arguments())
+                command.extend(decode_hwaccel_arguments(media.video_codec))
             if heavy:
                 # V0.11.2 : un original 4K décodé par le processeur avec 2
                 # fils n'atteint pas 30 i/s ; les autres entrées gardent 2.
@@ -715,7 +715,7 @@ class LivePreviewService:
             input_index = base_index + offset
             if hardware_decode and media.has_video and not media.is_image \
                     and not media.has_alpha and benefits_from_hardware_decode(media):
-                command.extend(decode_hwaccel_arguments())
+                command.extend(decode_hwaccel_arguments(media.video_codec))
             command.extend(decoder_arguments(media))  # V0.10.9 : alpha
             if media.is_image:
                 command.extend(["-i", spec.source_path])
@@ -863,6 +863,8 @@ class LivePreviewService:
     # D3D11 selon le PC, voir hardware_profile). Désactivée pour la session
     # dès qu'elle échoue une fois (le lecteur repasse alors en voie habituelle).
     gpu_scale_disabled = False
+    # V1.7.0 : vidéos sur lesquelles la carte n'a produit aucune image (séance).
+    hardware_stalled_media: set[str] = set()
 
     def gpu_scale_backend(self):
         """Profil matériel si une voie carte est utilisable, sinon None."""
@@ -1805,9 +1807,11 @@ def benefits_from_hardware_decode(media) -> bool:
 
     pixels = int(getattr(media, "width", 0) or 0) * int(getattr(media, "height", 0) or 0)
     codec = str(getattr(media, "video_codec", "") or "").lower()
+    if codec in SOFTWARE_ONLY_CODECS:
+        return False  # V1.7.0 : AV1 lu par le processeur (dav1d), jamais par la carte
     if pixels > 1920 * 1088:
         return True
-    return codec in {"hevc", "h265", "av1"} and pixels >= 1920 * 1080
+    return codec in {"hevc", "h265"} and pixels >= 1920 * 1080
 
 
 def gpu_scale_eligible(media, clips, *, codecs=("h264", "hevc", "h265", "vp9")) -> bool:

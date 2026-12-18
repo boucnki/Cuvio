@@ -102,7 +102,7 @@ def render_reversed(
                 encoder = encoders[0]
             command = [
                 ffmpeg, "-v", "error", "-y", *decoder_arguments(media),
-                *(decode_hwaccel_arguments() if hardware and not media.has_alpha else []),
+                *(decode_hwaccel_arguments(media.video_codec) if hardware and not media.has_alpha else []),
                 "-ss", f"{a / 1e6:.6f}", "-t", f"{(b - a) / 1e6:.6f}", "-i", media.source_path,
                 "-map", "0:v:0", "-vf", f"fps={fps:.6f},reverse,format=yuv420p",
                 *_reverse_encoder_arguments(encoder), "-g", str(max(1, round(fps))),

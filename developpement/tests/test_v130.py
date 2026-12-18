@@ -24,7 +24,7 @@ needs_ffmpeg = pytest.mark.skipif(not FFMPEG, reason="ffmpeg absent")
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.3", "1.4", "1.5", "1.6"))
+    assert cuvio.__version__.startswith(("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"))
 
 
 # -- fichiers de test --------------------------------------------------------------------

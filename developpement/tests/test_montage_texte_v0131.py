@@ -149,7 +149,7 @@ class SpeechTests(unittest.TestCase):
         self.assertIn("Euh", calls[-1]["hotwords"])
         service.keep_fillers = False
         service.transcribe_project(Project(), language="fr")
-        self.assertNotIn("Euh", calls[-1]["hotwords"])
+        self.assertNotIn("Euh", calls[-1].get("hotwords", ""))
 
 
 class ControllerTests(unittest.TestCase):

@@ -1,23 +1,16 @@
-# Cuvio V1.6.0 — toujours la carte graphique la plus performante
+# Cuvio V1.9.0 — retouche des sous-titres sans gel, démarrage plus rapide
 
-Chez Clément (portable Intel UHD + NVIDIA GTX 1650 Max-Q), l'export prenait l'encodeur
-Intel Quick Sync au lieu de la NVIDIA, et Windows donnait la carte Intel aux programmes.
+Diagnostic de Clément après la V1.8.0 : sous-titres complets, lecture fluide (première
+image en 15 à 30 ms, sauts en 0,1 s, 30 i/s), export de 66 s en 11 s avec la carte NVIDIA.
+Restait surtout ceci :
 
-- **Préférence Windows « Hautes performances »** : au lancement, Cuvio inscrit son moteur
-  Python, FFmpeg, ffprobe et Cuvio.exe comme le ferait Paramètres > Affichage > Graphisme
-  (sans droits administrateur). Un choix déjà fait à la main est respecté.
-  `CUVIO_GPU_PREFERENCE=0` désactive ce réglage.
-- **Encodage** : NVIDIA (NVENC), puis AMD (AMF), puis Intel (Quick Sync) — avant : Intel
-  passait avant AMD.
-- **Décodage** : quand la voie NVIDIA (CUDA) marche sur le PC, elle est demandée
-  explicitement (« -hwaccel cuda ») au lieu de laisser FFmpeg choisir (souvent l'Intel).
-- **Lecture des originaux lourds** : avec une carte NVIDIA ou AMD en plus de l'Intel,
-  Direct3D 11 (qui suit la préférence) passe avant Quick Sync. Le profil matériel est refait
-  au premier lancement.
-- **Détourage, suivi (DirectML)** : sur la carte « hautes performances » (avant : carte n°0,
-  souvent l'Intel).
-- **FFmpeg mis à jour par la mise à jour légère** : la Release publie aussi un paquet
-  `Cuvio-FFmpeg-X.Y.Z.zip`, téléchargé seulement quand FFmpeg change. Le FFmpeg de
-  développement installé par la 1.0/1.1 (cause probable du refus de la NVIDIA : pilote
-  trop ancien pour ce FFmpeg) est remplacé par le FFmpeg 8.1 stable.
-- Le diagnostic dit pourquoi la NVIDIA n'encode pas, si c'est encore le cas.
+- **Retouche d'un sous-titre : la fenêtre gelait 0,6 à 2 s à chaque modification**
+  (27 blocages relevés, tous dans le remplissage du tableau). Les colonnes « ajustées au
+  contenu » remesuraient toute la colonne à chaque cellule. Désormais : mesure suspendue
+  pendant le remplissage, cellules existantes réutilisées (seul le texte modifié change),
+  une seule mise en page à la fin.
+- **Démarrage** : l'installateur et la mise à jour livrent le code Python déjà compilé
+  (fichiers .pyc vérifiés par empreinte). Avant, le premier lancement après chaque
+  installation ou mise à jour compilait Cuvio et toutes ses bibliothèques.
+- **Lecture avec sous-titres** : le ménage du cache d'images de titres (suppression de
+  fichiers) ne se fait plus sur le fil de l'interface.

@@ -25,7 +25,7 @@ needs_voice = pytest.mark.skipif(not (FFMPEG and VOICE.is_file()), reason="ffmpe
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.4", "1.5", "1.6"))
+    assert cuvio.__version__.startswith(("1.4", "1.5", "1.6", "1.7", "1.8", "1.9"))
 
 
 def _voice() -> np.ndarray:
@@ -131,7 +131,10 @@ def test_regions_become_whisper_clip_timestamps():
     smap = ak.SpeechMap(np.ones(200, np.float32), np.zeros(200, np.float32), np.ones(200, bool))
     options = {"language": "fr", "vad_filter": False, "_regions": regions, "_speech_map": smap}
     service._decode(model, np.zeros(RATE * 80, np.float32), options, False, "cpu")
-    assert model.calls[0]["clip_timestamps"] == [1.0, 5.0, 10.0, 70.0]
+    # V1.7.0 : passages de 20 s au plus à la suite.
+    stamps = model.calls[0]["clip_timestamps"]
+    assert stamps[:2] == [1.0, 5.0] and stamps[2] == 10.0 and stamps[-1] == 70.0
+    assert all(b - a <= 20.0 + 1e-6 for a, b in zip(stamps[::2], stamps[1::2]))
     assert "_regions" not in model.calls[0] and "_speech_map" not in model.calls[0]
 
 

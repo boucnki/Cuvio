@@ -39,7 +39,7 @@ from PySide6.QtCore import QSettings, QTimer
 
 from cuvio.claude_connector.tools import Reply, micro, seconds
 
-USER_AGENT = "Cuvio/1.6.0 (logiciel de montage video gratuit pour Windows)"
+USER_AGENT = "Cuvio/1.9.0 (logiciel de montage video gratuit pour Windows)"
 TIMEOUT_S = 20
 MAX_DOWNLOAD_BYTES = 400 * 1024 * 1024
 SETTING_PEXELS = "claude/cle_pexels"

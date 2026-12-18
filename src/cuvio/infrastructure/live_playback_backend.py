@@ -1005,6 +1005,10 @@ class LiveVideoWorker(QRunnable):
     # Aucune image au bout de ce délai : FFmpeg est arrêté et la voie de
     # secours suivante est essayée (avant : « Chargement… » sans fin).
     FIRST_FRAME_TIMEOUT_S = 25.0
+    # V1.7.0 : avec la carte, une première image arrive en moins d'une seconde quand
+    # tout va bien. Une carte qui ne sait pas lire un format (AV1 sur GTX 1650) ne
+    # produisait rien pendant 25 s, puis 25 s encore : on abandonne la carte en 4 s.
+    HARDWARE_FIRST_FRAME_TIMEOUT_S = 4.0
 
     _used_gpu_scale = False
     _windows: list[tuple[int, int]] = []
@@ -1012,8 +1016,8 @@ class LiveVideoWorker(QRunnable):
     _prefetched: dict | None = None
     _software_only = False
 
-    def _window_hardware(self, start_us: int, end_us: int) -> bool:
-        video_media_ids = {
+    def _window_video_media_ids(self, start_us: int, end_us: int) -> set[str]:
+        return {
             clip.media_id
             for clip in self.project.timeline.clips
             if self.project.media.get(clip.media_id) is not None
@@ -1021,6 +1025,11 @@ class LiveVideoWorker(QRunnable):
             and clip.timeline_end_us > start_us
             and clip.timeline_start_us < end_us
         }
+
+    def _window_hardware(self, start_us: int, end_us: int) -> bool:
+        video_media_ids = self._window_video_media_ids(start_us, end_us)
+        if video_media_ids & LivePreviewService.hardware_stalled_media:
+            return False  # V1.7.0 : la carte a déjà calé sur l'une de ces vidéos
         # Initialising D3D/MediaFoundation through `-hwaccel auto` costs
         # hundreds of milliseconds on Windows. Editing proxies are already
         # 480x270 H.264 and decode faster on CPU; reserve hardware startup for
@@ -1062,9 +1071,26 @@ class LiveVideoWorker(QRunnable):
                 error, produced_frames = self._run_stream(
                     hardware_decode=hardware_decode, gpu_scale=gpu_scale
                 )
+                stalled = bool(
+                    error and not produced_frames and hardware_decode
+                    and self._last_stream_timed_out
+                )
+                if stalled:
+                    # V1.7.0 : la carte n'a rien produit. On ne la réessaie pas sans
+                    # la réduction GPU (encore 25 s avant) : le processeur prend la main
+                    # et ces vidéos ne repassent plus par la carte pendant la séance.
+                    stalled_ids = self._window_video_media_ids(window_start, window_end) \
+                        - set(self.source_overrides)
+                    LivePreviewService.hardware_stalled_media.update(stalled_ids)
+                    diagnostic_log(
+                        "hardware_decode_stalled", level="WARNING",
+                        generation=self.session.generation, media_ids=sorted(stalled_ids),
+                        gpu_scale=bool(self._used_gpu_scale),
+                    )
                 if (
                     error
                     and not produced_frames
+                    and not stalled
                     and self._used_gpu_scale
                     and not self.session.stop_event.is_set()
                 ):
@@ -1207,10 +1233,16 @@ class LiveVideoWorker(QRunnable):
             count += 1
         return count
 
+    _last_stream_timed_out = False
+
     def _run_stream(
         self, hardware_decode: bool, gpu_scale: bool = False
     ) -> tuple[str | None, bool]:
         self._used_gpu_scale = False
+        self._last_stream_timed_out = False
+        first_frame_timeout = (
+            self.HARDWARE_FIRST_FRAME_TIMEOUT_S if hardware_decode else self.FIRST_FRAME_TIMEOUT_S
+        )
         opened = None
         process: subprocess.Popen[bytes] | None = None
         process_started = time.monotonic()
@@ -1247,7 +1279,7 @@ class LiveVideoWorker(QRunnable):
             decoded_counter = [0]
 
             def _watchdog(proc=process) -> None:
-                deadline = time.monotonic() + self.FIRST_FRAME_TIMEOUT_S
+                deadline = time.monotonic() + first_frame_timeout
                 while proc.poll() is None and not self.session.stop_event.is_set():
                     if decoded_counter[0]:
                         return
@@ -1317,8 +1349,9 @@ class LiveVideoWorker(QRunnable):
             if return_code == 0 and first_frame_seen:
                 return None, True
             if timed_out["value"]:
+                self._last_stream_timed_out = True
                 return (
-                    f"Aucune image après {self.FIRST_FRAME_TIMEOUT_S:.0f} s "
+                    f"Aucune image après {first_frame_timeout:.0f} s "
                     f"({prepared.command.count('-i')} sources ouvertes).",
                     False,
                 )

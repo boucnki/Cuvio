@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.5", "1.6"))
+    assert cuvio.__version__.startswith(("1.5", "1.6", "1.7", "1.8", "1.9"))
 
 
 # -- démarrage ---------------------------------------------------------------------------

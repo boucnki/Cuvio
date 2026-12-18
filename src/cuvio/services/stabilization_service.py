@@ -199,7 +199,7 @@ class StabilizationService:
     def _command(self, media: MediaAsset, start_us: int, end_us: int, hardware: bool) -> list[str]:
         command = [self.tools.ffmpeg, "-hide_banner", "-loglevel", "info", "-nostdin"]
         if hardware:
-            command.extend(decode_hwaccel_arguments())
+            command.extend(decode_hwaccel_arguments(media.video_codec))
         command.extend([
             "-ss", f"{start_us / 1_000_000:.6f}",
             "-t", f"{(end_us - start_us) / 1_000_000:.6f}",

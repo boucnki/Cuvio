@@ -25,7 +25,7 @@ import sys
 import threading
 from pathlib import Path
 
-SERVER_VERSION = "1.6.0"
+SERVER_VERSION = "1.9.0"
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 BRIDGE_PROTOCOL = 1
 TIMEOUT_S = 90.0

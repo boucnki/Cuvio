@@ -280,16 +280,28 @@ def _log(profile: HardwareProfile, *, from_disk: bool) -> None:
         pass
 
 
-def decode_hwaccel_arguments() -> list[str]:
-    """V1.6.0 : décodage par la carte la plus puissante.
+# V1.7.0 : formats que le décodeur NVIDIA (NVDEC) lit sur toutes les cartes depuis
+# la GTX 10xx. L'AV1 n'en fait pas partie : une GTX 1650 ne le lit pas, et FFmpeg
+# restait alors bloqué sans produire une image (25 s de « Chargement » chez Clément).
+CUDA_DECODE_CODECS = frozenset({"h264", "hevc", "h265", "vp9", "vp8", "mpeg2video", "mpeg1video",
+                                "vc1"})
+# Décodés par le processeur (dav1d, très rapide) : aucune carte n'est essayée.
+SOFTWARE_ONLY_CODECS = frozenset({"av1"})
 
-    « -hwaccel auto » laissait FFmpeg choisir, souvent la carte intégrée (Intel) d'un
-    portable ; quand la voie NVIDIA (CUDA) a été vérifiée sur ce PC, on la demande. Les
-    images reviennent en mémoire normale ; un format que la carte ne sait pas lire est
-    décodé par le processeur, comme avec « auto »."""
 
+def decode_hwaccel_arguments(codec: str | None = None) -> list[str]:
+    """Options de décodage par la carte pour une vidéo de format ``codec``.
+
+    V1.6.0 demandait CUDA pour tout ; V1.7.0 ne le demande que pour un format que la carte
+    NVIDIA sait lire. L'AV1 part au processeur ; un format inconnu garde « auto » (FFmpeg
+    choisit et se replie seul, comme avant la V1.6.0)."""
+
+    name = str(codec or "").casefold()
+    if name in SOFTWARE_ONLY_CODECS:
+        return []
     profile = _current
-    if profile is not None and profile.details.get("cuda") == "oui":
+    if name in CUDA_DECODE_CODECS and profile is not None \
+            and profile.details.get("cuda") == "oui":
         return ["-hwaccel", "cuda"]
     return ["-hwaccel", "auto"]
 
@@ -307,6 +319,8 @@ def set_profile_for_tests(profile: HardwareProfile | None) -> None:
 
 __all__ = [
     "HardwareProfile",
+    "CUDA_DECODE_CODECS",
+    "SOFTWARE_ONLY_CODECS",
     "decode_hwaccel_arguments",
     "SCALE_BACKENDS",
     "cached_profile",

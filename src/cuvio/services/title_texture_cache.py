@@ -1376,7 +1376,9 @@ class TitleTextureCache:
                 # V0.13.10 : le parcours du disque se fait hors du verrou ; le
                 # fil de l'interface (key_for / peek) n'attend plus l'élagage
                 # (blocages de ~0,45 s relevés dans les diagnostics).
-                self._prune()
+                # V1.9.0 : et plus du tout sur le fil de l'interface (blocage dans
+                # unlink pendant la lecture chez Clément) : un fil à part élague.
+                self._prune_soon()
             return descriptor
         finally:
             with self._lock:
@@ -1505,6 +1507,44 @@ class TitleTextureCache:
     # Disk budget of the texture cache (V0.4.8.5): thousands of word states in
     # 4K must not fill the disk.
     max_bytes = 3 * 1024 ** 3
+
+    _pruning = False
+    _prune_again = False
+    _pruned: threading.Event | None = None
+
+    def _prune_soon(self) -> None:
+        if threading.current_thread() is not threading.main_thread():
+            self._prune()
+            return
+        with self._lock:
+            if self._pruning:
+                self._prune_again = True  # refait à la fin de l'élagage en cours
+                return
+            self._pruning = True
+            self._pruned = threading.Event()
+            done = self._pruned
+
+        def work() -> None:
+            try:
+                while True:
+                    self._prune()
+                    with self._lock:
+                        if not self._prune_again:
+                            self._pruning = False
+                            break
+                        self._prune_again = False
+            finally:
+                with self._lock:
+                    self._pruning = False
+                done.set()
+
+        threading.Thread(target=work, name="cuvio-title-prune", daemon=True).start()
+
+    def wait_pruned(self, timeout: float = 10.0) -> bool:
+        """Attend la fin de l'élagage en cours (essais, fermeture)."""
+
+        event = self._pruned
+        return True if event is None else event.wait(timeout)
 
     def _prune(self) -> None:
         try:

@@ -80,7 +80,7 @@ def test_new_tools_listed(app, window):
     names = {t["name"] for t in TOOLS}
     assert new <= names and new <= set(window.claude_link.tools.handlers)
     assert new <= set(ACTIVITY_LABELS)
-    assert SERVER_VERSION.startswith(("0.18", "0.19", "0.20", "0.21", "0.22", "0.23", "0.24", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6"))
+    assert SERVER_VERSION.startswith(("0.18", "0.19", "0.20", "0.21", "0.22", "0.23", "0.24", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"))
     assert "VERS LE BAS" in INSTRUCTIONS
     manual = str(ok(app, window, "get_manual"))
     for name in ("search_audio", "make_highlights", "preview_range", "manage_sequence"):

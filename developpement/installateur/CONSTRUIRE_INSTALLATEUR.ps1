@@ -86,6 +86,12 @@ try {
         Say "ATTENTION : build AVEC vos cles personnelles. Ne le publiez pas."
     }
     Get-ChildItem -LiteralPath $Payload -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+    # V1.9.0 : code deja compile, verifie par empreinte (valable apres copie ou
+    # decompression). Avant : le premier lancement compilait Cuvio et toutes ses
+    # bibliotheques (plusieurs secondes de plus, antivirus compris).
+    Say "Compilation du code Python (.pyc)..."
+    & $py -m compileall -q -j 0 --invalidation-mode checked-hash (Join-Path $Payload "src") (Join-Path $runtime "Lib") 2>&1 | Out-Null
+    $global:LASTEXITCODE = 0
 
     # 4b) V1.1.0 : empreinte du moteur + paquet de mise a jour leger (code seul)
     $reqHash = (Get-FileHash -LiteralPath (Join-Path $Root "requirements.txt") -Algorithm SHA256).Hash.ToLower()

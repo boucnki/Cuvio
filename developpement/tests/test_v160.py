@@ -14,7 +14,7 @@ LAPTOP = ["Intel(R) UHD Graphics | 31.0.101.2140",
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith("1.6")
+    assert cuvio.__version__.startswith(("1.6", "1.7", "1.8", "1.9"))
 
 
 class _Registry:
@@ -65,9 +65,11 @@ def test_nvidia_decoding_is_requested_when_it_works():
         hp.set_profile_for_tests(None)
         assert hp.decode_hwaccel_arguments() == ["-hwaccel", "auto"]
         hp.set_profile_for_tests(hp.HardwareProfile(details={"cuda": "oui"}))
-        assert hp.decode_hwaccel_arguments() == ["-hwaccel", "cuda"]
-        hp.set_profile_for_tests(hp.HardwareProfile(details={"cuda": "Cannot load nvcuda.dll"}))
+        # V1.7.0 : CUDA seulement pour un format que la carte sait lire.
+        assert hp.decode_hwaccel_arguments("h264") == ["-hwaccel", "cuda"]
         assert hp.decode_hwaccel_arguments() == ["-hwaccel", "auto"]
+        hp.set_profile_for_tests(hp.HardwareProfile(details={"cuda": "Cannot load nvcuda.dll"}))
+        assert hp.decode_hwaccel_arguments("h264") == ["-hwaccel", "auto"]
     finally:
         hp.set_profile_for_tests(previous)
 

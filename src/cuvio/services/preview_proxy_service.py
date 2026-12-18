@@ -205,7 +205,7 @@ class PreviewProxyService:
                 raise RuntimeError("Décodage CUDA indisponible.")
             command.extend(["-hwaccel", "cuda"])
         elif hardware_decode:
-            command.extend(decode_hwaccel_arguments())
+            command.extend(decode_hwaccel_arguments(media.video_codec))
         command.extend(
             [
                 "-i",
@@ -383,7 +383,7 @@ class PreviewProxyService:
             elif cuda_decode:
                 command.extend(["-hwaccel", "cuda"])
             elif hardware_decode:
-                command.extend(decode_hwaccel_arguments())
+                command.extend(decode_hwaccel_arguments(media.video_codec))
             command.extend([
                 "-ss", f"{start / 1_000_000:.6f}", "-t", f"{(end - start) / 1_000_000:.6f}",
                 "-i", media.source_path,

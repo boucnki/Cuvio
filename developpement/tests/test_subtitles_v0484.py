@@ -214,14 +214,13 @@ class GroupingTests(unittest.TestCase):
         )
         project = Project()
         service.transcribe_project(project, language="fr")
-        self.assertIn("hotwords", calls[-1])
+        # V1.7.0 : plus d'indice de ponctuation (Whisper le recopiait).
+        self.assertNotIn("hotwords", calls[-1])
         service.transcribe_project(project, language=None)
-        # V0.13.0 : détection d'abord (sans indice), puis décodage dans la
-        # langue détectée, avec son indice de ponctuation.
+        # V0.13.0 : détection d'abord, puis décodage dans la langue détectée.
         self.assertIsNone(calls[-2]["language"])
         self.assertNotIn("hotwords", calls[-2])
         self.assertEqual(calls[-1]["language"], "fr")
-        self.assertIn("hotwords", calls[-1])
         self.assertEqual(service.last_language, "fr")
 
 

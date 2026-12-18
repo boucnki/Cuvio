@@ -1524,11 +1524,11 @@ class TranscriptionService:
                     decode_options.pop("vad_parameters", None)
                     decode_options["no_speech_threshold"] = 0.95
                     decode_options["log_prob_threshold"] = -1.6
-                if language in PUNCTUATION_HINTS and not self.lyrics_mode:
-                    # Repeated in every 30 s window: Whisper imitates this
-                    # punctuated style (spoken French often came back with
-                    # no comma or full stop, which ruins caption cuts).
-                    decode_options["hotwords"] = PUNCTUATION_HINTS[language]
+                # V1.7.0 : plus d'indice de ponctuation (« Bonjour à tous ! … C'est
+                # parti. ») répété à chaque fenêtre : Whisper le recopiait (« C'est
+                # parti. » inventé) ou remplaçait 30 s de vraie parole par « Sous-titrage
+                # ST' 501 » (vidéo de Romane chez Clément : 27 à 57 s sans sous-titres).
+                # Les passages courts (≤ 20 s, coupés aux pauses) donnent la ponctuation.
                 if self.keep_fillers:
                     hint = FILLER_HINTS.get(language or "", FILLER_HINTS["en"])
                     decode_options["hotwords"] = (
@@ -1590,6 +1590,11 @@ class TranscriptionService:
                                 min(98, 40 + round(ratio * 58)),
                                 f"Transcription… {round(ratio * 100)} %{suffix}",
                             )
+                    recovered = self._recover_gaps(model, audio_path, consumed, speech_plan,
+                                                   decode_options)
+                    if recovered:
+                        consumed = sorted(consumed + recovered,
+                                          key=lambda item: float(getattr(item, "start", 0.0)))
                     return consumed, info
 
                 try:
@@ -1734,15 +1739,20 @@ class TranscriptionService:
         options = dict(options)
         regions = options.pop("_regions", None)
         smap = options.pop("_speech_map", None)
+        flat: list[float] | None = None
         if regions:
-            if batched:
-                from cuvio.services.audio_kind import split_for_batches
+            from cuvio.services.audio_kind import MAX_CHUNK_S, split_for_batches
 
+            pieces = split_for_batches(
+                regions, smap, limit_s=MAX_CHUNK_S if batched else SEQUENTIAL_CHUNK_S)
+            flat = [float(value) for pair in pieces for value in pair]
+            if batched:
+                # V1.7.0 : en SECONDES (faster-whisper multiplie par 16 000) ; des
+                # échantillons faisaient échouer « Rapide » à chaque fois.
                 options["clip_timestamps"] = [
-                    {"start": int(a * WHISPER_SAMPLE_RATE), "end": int(b * WHISPER_SAMPLE_RATE)}
-                    for a, b in split_for_batches(regions, smap)]
+                    {"start": float(a), "end": float(b)} for a, b in pieces]
             else:
-                options["clip_timestamps"] = [value for pair in regions for value in pair]
+                options["clip_timestamps"] = flat
         if batched:
             try:
                 from faster_whisper import BatchedInferencePipeline
@@ -1761,7 +1771,53 @@ class TranscriptionService:
                 diagnostic_log(
                     "transcription_batched_unavailable", level="WARNING", error=repr(exc)
                 )
+                if flat is not None:
+                    options["clip_timestamps"] = flat  # forme attendue à la suite
         return model.transcribe(_whisper_input(audio_path), **options)
+
+    def _recover_gaps(self, model: Any, audio_path: Any, consumed: list[Any], plan,
+                      options: dict[str, Any]) -> list[Any]:
+        """V1.7.0 : de la parole repérée mais sans sous-titre est retranscrite seule.
+
+        Whisper remplace parfois une fenêtre entière de vraie parole par une phrase
+        inventée (filtrée ensuite) : 30 s manquaient au milieu d'une vidéo de 66 s.
+        Chaque trou est relu en passages courts, sans indice, avec repli de température."""
+
+        if not plan:
+            return []
+        gaps = missing_speech(consumed, plan)
+        if not gaps:
+            return []
+        from cuvio.services.audio_kind import split_for_batches
+
+        regions, smap = plan
+        pieces = split_for_batches(gaps, smap, limit_s=GAP_CHUNK_S)
+        retry = {key: value for key, value in options.items() if not key.startswith("_")}
+        retry.update(
+            clip_timestamps=[float(v) for pair in pieces for v in pair],
+            vad_filter=False, condition_on_previous_text=False,
+            temperature=(0.0, 0.2, 0.4, 0.6), word_timestamps=True)
+        retry.pop("vad_parameters", None)
+        if not self.keep_fillers and not vocabulary_hint(self.vocabulary):
+            retry.pop("hotwords", None)
+        started = time.monotonic()
+        recovered: list[Any] = []
+        try:
+            segments, _info = model.transcribe(_whisper_input(audio_path), **retry)
+            for segment in segments:
+                start = float(getattr(segment, "start", 0.0) or 0.0)
+                end = float(getattr(segment, "end", start) or start)
+                if is_hallucination(segment) or _unsupported(segment, plan):
+                    continue
+                if any(a - 0.5 <= start and end <= b + 0.5 for a, b in gaps):
+                    recovered.append(segment)
+        except Exception as exc:  # noqa: BLE001 - le premier passage reste valable
+            diagnostic_log("transcription_gap_retry_failed", level="WARNING", error=repr(exc)[:300])
+            return []
+        diagnostic_log(
+            "transcription_gaps_recovered", gaps=[[round(a, 2), round(b, 2)] for a, b in gaps],
+            recovered=len(recovered), elapsed_ms=round((time.monotonic() - started) * 1000))
+        return recovered
 
     def _load_model(self) -> Any:
         """Load once and keep it for the whole session (shared by all runs)."""
@@ -1954,6 +2010,34 @@ def _speech_sample(audio: Any, plan, limit_s: float = 30.0):
         if total >= limit_s * WHISPER_SAMPLE_RATE:
             break
     return np.ascontiguousarray(np.concatenate(parts), np.float32) if parts else audio
+
+
+SEQUENTIAL_CHUNK_S = 20.0   # V1.7.0 : passages lus à la suite (coupés aux pauses)
+GAP_CHUNK_S = 15.0          # relecture d'un trou
+MIN_GAP_S = 2.0
+
+
+def missing_speech(consumed: list[Any], plan, min_gap_s: float = MIN_GAP_S
+                   ) -> list[tuple[float, float]]:
+    """Passages parlés (carte de parole) qu'aucune phrase ne couvre."""
+
+    if not plan:
+        return []
+    regions, smap = plan
+    covered = sorted((float(getattr(s, "start", 0.0) or 0.0),
+                      float(getattr(s, "end", 0.0) or 0.0)) for s in consumed)
+    gaps: list[tuple[float, float]] = []
+    for region_start, region_end in regions:
+        cursor = float(region_start)
+        for start, end in covered:
+            if end <= cursor or start >= region_end:
+                continue
+            if start - cursor >= min_gap_s:
+                gaps.append((cursor, start))
+            cursor = max(cursor, end)
+        if region_end - cursor >= min_gap_s:
+            gaps.append((cursor, float(region_end)))
+    return [(a, b) for a, b in gaps if smap.speech_at(a, b) >= 0.3]
 
 
 def _unsupported(segment: Any, plan) -> bool:

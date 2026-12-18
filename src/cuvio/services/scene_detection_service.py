@@ -323,7 +323,7 @@ class SceneDetectionService:
             "1",
         ]
         if hardware_decode:
-            command.extend(decode_hwaccel_arguments())
+            command.extend(decode_hwaccel_arguments(media.video_codec))
         command.extend(
             [
                 "-ss",

@@ -581,11 +581,16 @@ class SubtitleWindow(QDialog):
         self.convert_button.clicked.connect(self._convert_to_titles)
         self.burn_in_checkbox.toggled.connect(self._burn_in_toggled)
         self.punctuation_checkbox.toggled.connect(self._punctuation_toggled)
-        # V0.13.6 : choix retenu ; « Précis » par défaut avec une carte NVIDIA
-        # (large-v3 à la suite y reste plus rapide que le temps réel).
-        saved = QSettings().value("subtitles/quality", "")
+        # V1.7.0 : « Rapide » (large-v3-turbo, par lots) par défaut partout. « Précis »
+        # (large-v3 à la suite) prenait 5 min 30 pour 16 min de vidéo sur une GTX 1650,
+        # trois à quatre fois plus pour un gain minime. Le choix fait ensuite est retenu.
+        settings = QSettings()
+        if not settings.value("subtitles/quality_v170", False, type=bool):
+            settings.setValue("subtitles/quality_v170", True)
+            settings.setValue("subtitles/quality", "fast")
+        saved = settings.value("subtitles/quality", "")
         if saved not in ("fast", "precise"):
-            saved = "precise" if _has_cuda() else "fast"
+            saved = "fast"
         self.quality_combo.setCurrentIndex(max(0, self.quality_combo.findData(saved)))
         self.quality_combo.currentIndexChanged.connect(
             lambda _index: QSettings().setValue("subtitles/quality", self.transcription_profile()))
@@ -1688,6 +1693,27 @@ class SubtitleWindow(QDialog):
         self._refresh_table(selected_id=selected_id)
 
     def _refresh_table(self, *, selected_id: str | None = None) -> None:
+        # V1.9.0 : chez Clément, chaque modification d'un sous-titre (65 lignes) gelait
+        # la fenêtre 0,6 à 2 s dans setItem : les colonnes « ajustées au contenu »
+        # remesuraient toute la colonne à chaque cellule. Mesure suspendue pendant le
+        # remplissage, cellules existantes réutilisées, une seule mise en page à la fin.
+        header = self.table.horizontalHeader()
+        modes = [header.sectionResizeMode(column) for column in range(self.table.columnCount())]
+        for column, mode in enumerate(modes):
+            if mode == QHeaderView.ResizeMode.ResizeToContents:
+                header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
+        self.table.setUpdatesEnabled(False)
+        blocked = self.table.blockSignals(True)
+        try:
+            self._fill_table(selected_id)
+        finally:
+            self.table.blockSignals(blocked)
+            for column, mode in enumerate(modes):
+                header.setSectionResizeMode(column, mode)
+            self.table.setUpdatesEnabled(True)
+        self._after_table_refresh(selected_id)
+
+    def _fill_table(self, selected_id: str | None) -> None:
         speakers = {s.id: s for s in (self._project.speakers if self._project else [])}
         self._updating = True
         self.table.setRowCount(len(self._cues))
@@ -1704,21 +1730,38 @@ class SubtitleWindow(QDialog):
             for column, value in enumerate(values):
                 if column == 0 and doubtful:
                     value = f"{value} ⚠"
-                item = QTableWidgetItem(value)
+                item = self.table.item(row, column)
+                if item is None:
+                    item = QTableWidgetItem()
+                    if column == 0:
+                        item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                    self.table.setItem(row, column, item)
+                if item.text() != value:
+                    item.setText(value)
                 item.setData(Qt.ItemDataRole.UserRole, cue.id)
-                if column == 0:
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                color = None
                 if column == 3 and speaker is not None:
-                    item.setForeground(QColor(speaker.color))
+                    color = QColor(speaker.color)
+                tip = ""
                 if doubtful and column in (0, 4):
                     # V0.13.6 : mots dont la transcription n'est pas sûre.
-                    item.setToolTip("À vérifier : " + ", ".join(doubtful))
+                    tip = "À vérifier : " + ", ".join(doubtful)
                     if column == 0:
-                        item.setForeground(QColor("#f5c76b"))
-                self.table.setItem(row, column, item)
-            if cue.id == selected_id:
-                self.table.selectRow(row)
+                        color = QColor("#f5c76b")
+                if item.toolTip() != tip:
+                    item.setToolTip(tip)
+                if color is not None:
+                    item.setForeground(color)
+                elif item.data(Qt.ItemDataRole.ForegroundRole) is not None:
+                    item.setData(Qt.ItemDataRole.ForegroundRole, None)
         self._updating = False
+
+    def _after_table_refresh(self, selected_id: str | None) -> None:
+        if selected_id is not None:
+            for row, cue in enumerate(self._cues):
+                if cue.id == selected_id:
+                    self.table.selectRow(row)
+                    break
         self._update_summary()
         to_check = sum(1 for cue in self._cues if uncertain_words(cue))
         self.review_button.setText(f"À vérifier ({to_check}) ▸" if to_check else "À vérifier")
