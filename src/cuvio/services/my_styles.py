@@ -53,7 +53,8 @@ def capture_bundle(
     bundle: dict[str, Any] = {"name": str(name).strip()[:60] or "Mon style", "version": 1}
     track = project.subtitle_track.to_dict()
     bundle["subtitles"] = {key: deepcopy(track[key]) for key in SAVED_KEYS if key in track}
-    for key in ("max_lines", "max_words", "hide_punctuation", "word_timing_mode"):
+    for key in ("max_lines", "max_words", "hide_punctuation", "hide_all_punctuation",
+                "word_timing_mode"):
         if key in track:
             bundle["subtitles"][key] = deepcopy(track[key])
     chosen_title = title or next(iter(project.timeline.title_clips), None)

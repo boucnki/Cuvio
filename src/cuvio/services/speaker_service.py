@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -42,6 +42,13 @@ MERGE_SIMILARITY = 0.5
 MAX_SPEAKERS = 8
 # Au plus autant de morceaux dans la classification (temps de calcul).
 MAX_SOLID_PIECES = 2_400
+# V1.11.0 : relecture mot à mot. Un morceau de 2 s pouvait réunir deux personnes
+# qui se coupent la parole (« Oui ! » glissé au milieu) : chaque mot est réécouté
+# dans une fenêtre de 0,8 s centrée sur lui.
+REFINE_WINDOW_US = 800_000     # mesuré : 69 mots justes sur 72 (1 s : 65, sans : 64)
+REFINE_MARGIN = 0.08          # le mot change de personne si nettement plus proche
+REFINE_STRONG_MARGIN = 0.1    # un mot seul ne change que si c'est net
+MAX_REFINED_UNITS = 4_000
 
 Progress = Callable[[int, str], None]
 
@@ -308,6 +315,82 @@ class Diarization:
     unit_speakers: list[int]      # personne de chaque mot / sous-titre (-1 : inconnue)
     count: int
     pieces: int
+    # Réservé : voix superposées. Mesuré en V1.11.0 : l'empreinte d'un mélange de
+    # deux voix ressemble à la voix la plus forte seulement, elle ne les révèle pas.
+    unit_overlap: list[bool] = field(default_factory=list)
+    refined: int = 0
+
+
+def _window(samples: np.ndarray, start_us: int, end_us: int, size_us: int) -> np.ndarray:
+    middle = (start_us + end_us) // 2
+    half = max(size_us, end_us - start_us) // 2
+    first = max(0, int((middle - half) * SAMPLE_RATE // 1_000_000))
+    last = min(len(samples), int((middle + half) * SAMPLE_RATE // 1_000_000))
+    return samples[first:last]
+
+
+def refine_units(samples: np.ndarray, units: list[tuple[int, int]], labels: list[int],
+                 centres: np.ndarray, embedder, *,
+                 cancel_event: threading.Event | None = None) -> tuple[list[int], list[bool], int]:
+    """Chaque mot réécouté seul : (personnes corrigées, voix superposées, mots changés)."""
+
+    count = len(units)
+    overlap = [False] * count
+    if len(centres) < 2 or not count:
+        return list(labels), overlap, 0
+    order = sorted(range(count), key=lambda i: (units[i][0], units[i][1]))
+    if count > MAX_REFINED_UNITS:
+        # Montage très long : seulement autour des changements de personne.
+        near: set[int] = set()
+        for position in range(1, len(order)):
+            if labels[order[position]] != labels[order[position - 1]]:
+                near.update(order[max(0, position - 4):position + 4])
+        candidates = [i for i in order if i in near]
+    else:
+        candidates = order
+    similarity: dict[int, np.ndarray] = {}
+    for index in candidates:
+        if cancel_event is not None and cancel_event.is_set():
+            raise SpeakerError("Reconnaissance annulée.")
+        start, end = int(units[index][0]), int(units[index][1])
+        chunk = _window(samples, start, end, REFINE_WINDOW_US)
+        if len(chunk) < int(SAMPLE_RATE * 0.4) or float(np.abs(chunk).max(initial=0.0)) < 1e-4:
+            continue
+        try:
+            similarity[index] = centres @ embedder.embed(chunk)
+        except SpeakerError:
+            continue
+    proposed = list(labels)
+    margins = [0.0] * count
+    for index, values in similarity.items():
+        first = int(np.argmax(values))
+        current = labels[index]
+        if current < 0 or current >= len(values) or first == current:
+            continue
+        margin = float(values[first] - values[current])
+        if margin >= REFINE_MARGIN and values[first] >= 0.3:
+            proposed[index] = first
+            margins[index] = margin
+    result = list(labels)
+    changed = 0
+    position = 0
+    while position < len(order):
+        index = order[position]
+        if proposed[index] == labels[index]:
+            position += 1
+            continue
+        run = [index]
+        while position + len(run) < len(order):
+            following = order[position + len(run)]
+            if proposed[following] != proposed[index] or proposed[following] == labels[following]:
+                break
+            run.append(following)
+        if len(run) >= 2 or margins[index] >= REFINE_STRONG_MARGIN:
+            for unit in run:
+                result[unit] = proposed[unit]
+            changed += len(run)
+        position += len(run)
+    return result, overlap, changed
 
 
 def diarize(
@@ -381,8 +464,15 @@ def diarize(
     for index, piece in enumerate(pieces):
         for unit in piece.units:
             unit_speakers[unit] = piece_label.get(index, -1)
+    overlap = [False] * len(units)
+    refined = 0
+    if len(centres) >= 2:
+        if progress is not None:
+            progress(94, "Réécoute mot à mot des changements de personne…")
+        unit_speakers, overlap, refined = refine_units(
+            samples, units, unit_speakers, centres, embedder, cancel_event=cancel_event)
     count = len({label for label in unit_speakers if label >= 0})
-    return Diarization(unit_speakers, count, len(pieces))
+    return Diarization(unit_speakers, count, len(pieces), overlap, refined)
 
 
 def load_wav_mono16k(path) -> np.ndarray:

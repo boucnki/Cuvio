@@ -254,8 +254,92 @@ def replaced_speaker(cues: list[SubtitleCue], old: str, new: str) -> list[Subtit
     return with_speaker(cues, {cue.id for cue in cues if cue.speaker == old}, new)
 
 
+# -- Dialogues (V1.11.0) -------------------------------------------------------
+DIALOGUE_DASH = "–"
+DIALOGUE_MAX_GAP_US = 600_000
+DIALOGUE_MAX_WORDS = 8
+DIALOGUE_MAX_SPAN_US = 6_000_000
+OVERLAP_MAX_SPAN_US = 8_000_000
+
+
+def is_dialogue(cue: SubtitleCue) -> bool:
+    lines = [line.strip() for line in cue.text.split("\n") if line.strip()]
+    return len(lines) >= 2 and all(line.startswith(DIALOGUE_DASH) for line in lines)
+
+
+def overlapped_ranges(units: list[tuple[int, int]], overlap: list[bool]) -> list[tuple[int, int]]:
+    return [(int(a), int(b)) for (a, b), flag in zip(units, overlap or []) if flag]
+
+
+def _touches(cue: SubtitleCue, ranges: list[tuple[int, int]]) -> bool:
+    return any(a < cue.end_us and b > cue.start_us for a, b in ranges)
+
+
+def _one_line(text: str) -> str:
+    return " ".join(str(text).replace("\n", " ").split())
+
+
+def dialogue_cues(cues: list[SubtitleCue], *, overlaps: list[tuple[int, int]] | None = None,
+                  max_gap_us: int = DIALOGUE_MAX_GAP_US, max_words: int = DIALOGUE_MAX_WORDS,
+                  max_span_us: int = DIALOGUE_MAX_SPAN_US) -> list[SubtitleCue]:
+    """Deux personnes qui se répondent vite, ou qui parlent en même temps : un seul
+    sous-titre, une ligne chacune précédée d'un tiret (« – Tu viens ? / – J'arrive. »).
+
+    Comme à la télévision : la réplique courte n'est plus perdue (affichée 0,4 s) et
+    on lit les deux voix ensemble quand elles se superposent."""
+
+    from cuvio.core.models import SubtitleWord
+
+    ordered = sorted(cues, key=lambda cue: (cue.start_us, cue.end_us))
+    overlaps = list(overlaps or [])
+    result: list[SubtitleCue] = []
+    index = 0
+    while index < len(ordered):
+        first = ordered[index]
+        second = ordered[index + 1] if index + 1 < len(ordered) else None
+        if second is None or not first.speaker or not second.speaker \
+                or first.speaker == second.speaker or is_dialogue(first) or is_dialogue(second):
+            result.append(first)
+            index += 1
+            continue
+        together = _touches(first, overlaps) or _touches(second, overlaps) \
+            or second.start_us < first.end_us
+        short = (len(first.text.split()) <= max_words and len(second.text.split()) <= max_words
+                 and second.start_us - first.end_us <= max_gap_us
+                 and second.end_us - first.start_us <= max_span_us)
+        if not (short or (together and second.end_us - first.start_us <= OVERLAP_MAX_SPAN_US)):
+            result.append(first)
+            index += 1
+            continue
+        text = (f"{DIALOGUE_DASH} {_one_line(first.text)}\n"
+                f"{DIALOGUE_DASH} {_one_line(second.text)}")
+        words: list[SubtitleWord] = []
+        if first.words_match_text() and second.words_match_text():
+            for cue in (first, second):
+                start = cue.words[0].start_us
+                words.append(SubtitleWord(DIALOGUE_DASH, start, start + 1_000))
+                words.extend(cue.words)
+        look = {key: (dict(value) if isinstance(value, dict) else value)
+                for key, value in first.look.items()}
+        style = dict(look.get("style") or {})
+        style.pop("fill_rgba", None)          # deux personnes : pas la couleur d'une seule
+        if style:
+            look["style"] = style
+        else:
+            look.pop("style", None)
+        result.append(SubtitleCue(
+            id=first.id, start_us=first.start_us, end_us=max(first.end_us, second.end_us),
+            text=text, words=words, look=look, speaker=""))
+        index += 2
+    return result
+
+
 __all__ = [
+    "DIALOGUE_DASH",
     "apply_detection",
+    "dialogue_cues",
+    "is_dialogue",
+    "overlapped_ranges",
     "colorized",
     "detection_units",
     "follow_speakers",

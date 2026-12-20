@@ -654,6 +654,11 @@ class LivePreviewService:
             if (
                 profile is not None
                 and heavy
+                # V1.10.0 : seulement au-delà du 1080p. Mesuré chez Clément (GTX 1650) :
+                # en 1080p la carte met 0,33 à 0,55 s à sortir la 1re image, le
+                # processeur 0,14 à 0,22 s, et décode déjà plus de 350 i/s. En 4K la
+                # carte reste plus rapide (0,55 s contre 0,74 s, 183 i/s contre 112).
+                and media.width * media.height > GPU_SCALE_MIN_PIXELS
                 # Mémoire de la carte : au plus 4 décodeurs 4K à la fois.
                 and len(gpu_inputs) < 4
                 and gpu_scale_eligible(
@@ -1812,6 +1817,9 @@ def benefits_from_hardware_decode(media) -> bool:
     if pixels > 1920 * 1088:
         return True
     return codec in {"hevc", "h265"} and pixels >= 1920 * 1080
+
+
+GPU_SCALE_MIN_PIXELS = 1920 * 1088
 
 
 def gpu_scale_eligible(media, clips, *, codecs=("h264", "hevc", "h265", "vp9")) -> bool:

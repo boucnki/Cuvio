@@ -78,6 +78,7 @@ class SpeakerWorker(QThread):
         diagnostic_log(
             "speaker_detection_done", units=len(units), pieces=result.pieces,
             speakers=result.count, requested=self._num_speakers,
+            refined_words=result.refined, overlap_words=sum(result.unit_overlap),
             elapsed_s=round(time.monotonic() - started, 1),
         )
         self.detected.emit({
@@ -86,6 +87,7 @@ class SpeakerWorker(QThread):
             "owners": owners,
             "labels": result.unit_speakers,
             "count": result.count,
+            "overlap": list(result.unit_overlap),
         })
 
 

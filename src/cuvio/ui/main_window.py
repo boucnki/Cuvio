@@ -1091,6 +1091,24 @@ class MainWindow(QMainWindow):
             keywords="recadrage vertical 9:16 tiktok reels shorts carré suivi sujet visage "
                      "auto reframe format")
 
+        # ---- V1.12.0 : carte d'ennui et style copié ----------------------------------
+        add("sequence.attention", "Carte d'ennui…", "Séquence",
+            lambda: __import__("cuvio.ui.attention_tools", fromlist=["x"]).start_attention_map(self),
+            menu="Séquence", separator_before=True, icon="◔",
+            enabled=self._need_timeline_clip,
+            description="Repère où le spectateur risque de décrocher (blancs, plans figés, voix "
+                        "plate, hésitations, début lent) et propose de corriger.",
+            keywords="ennui attention rétention décrocher rythme lent blancs silences plan fixe "
+                     "hésitations euh accroche retention boring analyse dynamique")
+        add("sequence.copy_style", "Copier le style d'une vidéo…", "Séquence",
+            lambda: __import__("cuvio.ui.attention_tools", fromlist=["x"]).start_copy_style(self),
+            menu="Séquence", icon="⧉",
+            enabled=self._need_timeline_clip,
+            description="Choisis une vidéo dont tu aimes le montage : Cuvio en copie le rythme, "
+                        "les transitions, les pauses, les couleurs et les sous-titres.",
+            keywords="style référence copier imiter comme cette vidéo rythme transitions "
+                     "monter comme modèle inspiration youtubeur tiktok")
+
         # ---- V0.19.0 : multicam -----------------------------------------------------
         add("multicam.create", "Créer une séquence multicam…", "Séquence",
             self._create_multicam, menu="Séquence", separator_before=True, icon="▦",

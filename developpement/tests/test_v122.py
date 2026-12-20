@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"))
+    assert cuvio.__version__.startswith(("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"))
 
 
 def test_parse_ffmpeg_major():

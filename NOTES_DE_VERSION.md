@@ -1,16 +1,45 @@
-# Cuvio V1.9.0 — retouche des sous-titres sans gel, démarrage plus rapide
+# Cuvio V1.12.0 — carte d'ennui, copier le style d'une vidéo
 
-Diagnostic de Clément après la V1.8.0 : sous-titres complets, lecture fluide (première
-image en 15 à 30 ms, sauts en 0,1 s, 30 i/s), export de 66 s en 11 s avec la carte NVIDIA.
-Restait surtout ceci :
+## Carte d'ennui (menu Séquence > Carte d'ennui…)
+- Cuvio écoute et regarde le montage, puis repère où le spectateur risque de décrocher :
+  - **blancs** : plus de 0,9 s sans voix ni son (rouge à partir de 1,6 s) ;
+  - **plans figés** : même image depuis plus de 4 s avec une caméra fixe (une coupe dans
+    le rush lui-même compte comme un changement) ;
+  - **voix plate** : les passages parlés les moins vivants du montage ;
+  - **hésitations** : « euh », « bah », mots répétés (« je je »), petites phrases reprises
+    (d'après les sous-titres mot à mot) ;
+  - **début lent** : rien ne se passe avant la 2e seconde.
+- Ce qui retient l'attention fait baisser le risque : rires, mots de réaction, effets, sons
+  et titres déjà posés, action à l'image.
+- Résultat : une **note d'attention sur 100**, une courbe du montage (vert / orange /
+  rouge), une **bande orange / rouge sous la règle de la timeline**, et la liste des
+  passages (double-clic pour y aller).
+- **Corrections en un clic** (la sélection, tout le rouge, ou tout ; un seul Ctrl+Z) :
+  couper le blanc en gardant 0,15 s de respiration, couper les hésitations, recouper un
+  plan figé toutes les ~5 s entre deux mots avec un zoom alterné (faux changement de
+  plan), ou une poussée lente de +8 % sur une voix plate.
+- Si tu modifies le montage à la main, la carte s'efface (elle n'est plus juste) :
+  « Réanalyser » la refait.
 
-- **Retouche d'un sous-titre : la fenêtre gelait 0,6 à 2 s à chaque modification**
-  (27 blocages relevés, tous dans le remplissage du tableau). Les colonnes « ajustées au
-  contenu » remesuraient toute la colonne à chaque cellule. Désormais : mesure suspendue
-  pendant le remplissage, cellules existantes réutilisées (seul le texte modifié change),
-  une seule mise en page à la fin.
-- **Démarrage** : l'installateur et la mise à jour livrent le code Python déjà compilé
-  (fichiers .pyc vérifiés par empreinte). Avant, le premier lancement après chaque
-  installation ou mise à jour compilait Cuvio et toutes ses bibliothèques.
-- **Lecture avec sous-titres** : le ménage du cache d'images de titres (suppression de
-  fichiers) ne se fait plus sur le fil de l'interface.
+## Copier le style d'une vidéo (menu Séquence > Copier le style d'une vidéo…)
+- Choisis une vidéo dont tu aimes le montage (un Short, un vlog, une pub…). Cuvio la
+  regarde (3 premières minutes) et te dit ce qu'il a vu :
+  - longueur des plans et nombre de changements par minute, et si le début est plus
+    nerveux que la suite ;
+  - transitions : coupes franches, fondus au noir, fondus enchaînés, flashs blancs ;
+  - jump cuts (coupes dans la même scène, style face caméra) ;
+  - pauses entre les phrases, fond sonore continu ;
+  - sous-titres incrustés : position, taille, couleur, mot par mot ou par phrases ;
+  - couleurs : lumineuse ou sombre, saturée ou non, chaude ou froide.
+- Tu coches ce que tu veux copier, et Cuvio fait une **nouvelle séquence** (l'original
+  reste intact, un Ctrl+Z) : pauses raccourcies comme la référence, plans recoupés à la
+  même longueur (avec zoom alterné), transitions dans la même proportion, couleurs
+  rapprochées (sans les imposer), sous-titres réglés pareil. Le format de la référence
+  (9:16…) est proposé mais pas coché d'office.
+- Les styles copiés sont gardés : tu peux les reprendre sur un autre montage sans
+  réanalyser la vidéo.
+
+## Claude / ChatGPT
+- `attention_map` : la note, les passages et leurs corrections (`fix=rouge` ou `tout`).
+- `copy_style` : « monte-le comme cette vidéo » (`path=` la vidéo de référence, ou
+  `style=` un style déjà copié).

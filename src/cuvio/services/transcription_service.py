@@ -35,6 +35,33 @@ FRENCH_PUNCTUATION_HINT = (
     "Bonjour à tous ! Aujourd'hui, je vous explique tout, d'accord ? "
     "C'est parti."
 )
+# V1.10.0 : indice de ponctuation SANS sa dernière phrase (« C'est parti. »,
+# « Let's go. »…) : Whisper la collait sur ce qu'il entendait mal (« Chewie, c'est
+# parti ! » chez Clément). Le reste donne la ponctuation ; une phrase de l'indice
+# recopiée telle quelle est retirée (voir copies_hint).
+def soft_punctuation_hint(language: str | None) -> str:
+    hint = PUNCTUATION_HINTS.get(str(language or ""), "")
+    parts = re.findall(r"[^.!?¡¿]*[.!?]+", hint)
+    return "".join(parts[:-1]).strip() if len(parts) > 1 else hint
+
+
+def _plain(text: str) -> str:
+    text = str(text).lower().replace("’", "'")
+    return " ".join(re.sub(r"[^\w' ]+", " ", text).split())
+
+
+def copies_hint(segment: Any, hint: str) -> bool:
+    """Phrase entière de l'indice recopiée par Whisper (pas des mots du locuteur)."""
+
+    if not hint:
+        return False
+    text = _plain(getattr(segment, "text", ""))
+    if not text:
+        return False
+    sentences = {_plain(part) for part in re.findall(r"[^.!?¡¿]*[.!?]+", hint)} | {_plain(hint)}
+    return text in sentences
+
+
 # V0.13.0 : même indice de ponctuation pour les autres langues principales
 # (Whisper imite le style ponctué de l'indice, répété à chaque fenêtre).
 PUNCTUATION_HINTS: dict[str, str] = {
@@ -99,11 +126,25 @@ _CREDIT_LINE = re.compile(
 def is_hallucination(segment: Any) -> bool:
     """Phrase inventée sur un silence (V0.13.4)."""
 
-    text = " ".join(str(getattr(segment, "text", "")).lower().replace("’", "'").split())
+    raw = str(getattr(segment, "text", ""))
+    # V1.10.0 : Whisper parti en boucle (« ............... » à la place de 13 s de
+    # parole chez Clément) : la phrase est retirée, le passage est relu.
+    if re.search(r"([.!?,…])\1{4,}", raw) or re.search(r"(?:[.…]\s*){8,}", raw):
+        return True
+    duration = float(getattr(segment, "end", 0.0) or 0.0) - float(getattr(segment, "start", 0.0) or 0.0)
+    if duration > 2.0 and not re.search(r"\w", raw):
+        return True  # plusieurs secondes « transcrites » sans un seul mot
+    text = " ".join(raw.lower().replace("’", "'").split())
     text = text.strip(" .!?…,")
     if not text:
         return False
+    if re.search(r"\b(\w+)(\W+\1\b){4,}", text):
+        return True
     if "amara.org" in text or "radio-canada" in text or text.startswith("sous-titrage st"):
+        return True
+    # V1.10.0 : « Sous-titrage FR ? », « Sous-titrage : … » inventés sur une musique
+    # (vidéo test.mp4 de Clément) : la phrase entière n'est qu'un générique.
+    if re.match(r"^sous-?titrage\b[\s:.,!?-]*(fr|fran[cç]ais|vf|vostfr)?[\s:.,!?-]*$", text):
         return True
     # V1.3.0 : générique inventé sur une musique (« Sous-titres par Jérémy Diaz »
     # chez Clément) : personne ne prononce ces mots dans une vidéo.
@@ -1529,6 +1570,14 @@ class TranscriptionService:
                 # parti. » inventé) ou remplaçait 30 s de vraie parole par « Sous-titrage
                 # ST' 501 » (vidéo de Romane chez Clément : 27 à 57 s sans sous-titres).
                 # Les passages courts (≤ 20 s, coupés aux pauses) donnent la ponctuation.
+                # V1.10.0 : sans indice, « Rapide » rendait tout en minuscules sans
+                # ponctuation (mesuré chez Clément). Un indice court, sans phrase à
+                # recopier, est donné seulement sur des passages où l'on parle.
+                punctuation = ""
+                if speech_plan is not None and not self.lyrics_mode:
+                    punctuation = soft_punctuation_hint(language)
+                    if punctuation:
+                        decode_options["_punctuation"] = punctuation
                 if self.keep_fillers:
                     hint = FILLER_HINTS.get(language or "", FILLER_HINTS["en"])
                     decode_options["hotwords"] = (
@@ -1566,7 +1615,8 @@ class TranscriptionService:
                     consumed: list[Any] = []
                     for segment in segments:
                         self._raise_if_cancelled(cancel)
-                        if is_hallucination(segment) or _unsupported(segment, speech_plan):
+                        if is_hallucination(segment) or _unsupported(segment, speech_plan) \
+                                or copies_hint(segment, punctuation):
                             diagnostic_log("transcription_hallucination_dropped",
                                            text=str(getattr(segment, "text", ""))[:120])
                             continue
@@ -1739,12 +1789,20 @@ class TranscriptionService:
         options = dict(options)
         regions = options.pop("_regions", None)
         smap = options.pop("_speech_map", None)
+        punctuation = options.pop("_punctuation", "")
+        if batched:
+            # « Rapide » : pas d'indice. Mesuré chez Clément : avec l'indice, un lot de
+            # 28 s partait en boucle (« ........ ») et la transcription de 66 s passait
+            # de 22 s à 93 s. Un lot tient en ~150 jetons : au-delà, il est arrêté
+            # (puis relu comme un trou).
+            options.setdefault("max_new_tokens", BATCH_MAX_NEW_TOKENS)
         flat: list[float] | None = None
         if regions:
             from cuvio.services.audio_kind import MAX_CHUNK_S, split_for_batches
 
             pieces = split_for_batches(
-                regions, smap, limit_s=MAX_CHUNK_S if batched else SEQUENTIAL_CHUNK_S)
+                regions, smap, limit_s=MAX_CHUNK_S if batched else SEQUENTIAL_CHUNK_S,
+                audio=audio_path if hasattr(audio_path, "dtype") else None)
             flat = [float(value) for pair in pieces for value in pair]
             if batched:
                 # V1.7.0 : en SECONDES (faster-whisper multiplie par 16 000) ; des
@@ -1753,6 +1811,12 @@ class TranscriptionService:
                     {"start": float(a), "end": float(b)} for a, b in pieces]
             else:
                 options["clip_timestamps"] = flat
+                if punctuation and hasattr(audio_path, "dtype"):
+                    # V1.10.0 : à la suite, Whisper ne lit l'indice qu'au tout début ;
+                    # chaque passage est donc lu seul, avec l'indice (mesuré chez
+                    # Clément : ponctuation tenue sur 5 min de vlog, 3 fois plus vite).
+                    options.pop("clip_timestamps", None)
+                    return _piecewise(model, audio_path, pieces, options, punctuation), None
         if batched:
             try:
                 from faster_whisper import BatchedInferencePipeline
@@ -1791,13 +1855,15 @@ class TranscriptionService:
         from cuvio.services.audio_kind import split_for_batches
 
         regions, smap = plan
-        pieces = split_for_batches(gaps, smap, limit_s=GAP_CHUNK_S)
+        pieces = split_for_batches(gaps, smap, limit_s=GAP_CHUNK_S,
+                                   audio=audio_path if hasattr(audio_path, "dtype") else None)
         retry = {key: value for key, value in options.items() if not key.startswith("_")}
         retry.update(
             clip_timestamps=[float(v) for pair in pieces for v in pair],
             vad_filter=False, condition_on_previous_text=False,
             temperature=(0.0, 0.2, 0.4, 0.6), word_timestamps=True)
         retry.pop("vad_parameters", None)
+        retry.pop("initial_prompt", None)
         if not self.keep_fillers and not vocabulary_hint(self.vocabulary):
             retry.pop("hotwords", None)
         started = time.monotonic()
@@ -1988,6 +2054,34 @@ __all__ = [
 WHISPER_SAMPLE_RATE = 16_000
 
 
+def _shifted(item: Any, offset: float) -> Any:
+    import dataclasses
+
+    changes = {"start": float(item.start) + offset, "end": float(item.end) + offset}
+    words = getattr(item, "words", None)
+    if words:
+        changes["words"] = [_shifted(word, offset) for word in words]
+    if dataclasses.is_dataclass(item):
+        return dataclasses.replace(item, **changes)
+    if hasattr(item, "_replace"):
+        return item._replace(**changes)
+    for key, value in changes.items():
+        setattr(item, key, value)
+    return item
+
+
+def _piecewise(model: Any, audio: Any, pieces, options: dict[str, Any], prompt: str):
+    """Passages lus un à un, chacun avec ``prompt`` comme début de contexte."""
+
+    for start, end in pieces:
+        a, b = int(start * WHISPER_SAMPLE_RATE), int(end * WHISPER_SAMPLE_RATE)
+        if b - a < WHISPER_SAMPLE_RATE // 5:
+            continue
+        segments, _info = model.transcribe(audio[a:b], initial_prompt=prompt, **options)
+        for segment in segments:
+            yield _shifted(segment, float(start))
+
+
 def _whisper_input(audio: Any) -> Any:
     """Tableau numpy tel quel, chemin converti en texte."""
 
@@ -2014,6 +2108,7 @@ def _speech_sample(audio: Any, plan, limit_s: float = 30.0):
 
 SEQUENTIAL_CHUNK_S = 20.0   # V1.7.0 : passages lus à la suite (coupés aux pauses)
 GAP_CHUNK_S = 15.0          # relecture d'un trou
+BATCH_MAX_NEW_TOKENS = 224
 MIN_GAP_S = 2.0
 
 

@@ -777,7 +777,8 @@ class AppController(QObject):
     # -- V0.23 : best of et recadrage automatique ------------------------------------------
 
     def make_highlight_sequence(self, remove_ranges: list[tuple[int, int]], name: str,
-                                format_key: str | None = None) -> str | None:
+                                format_key: str | None = None, *, extra=None,
+                                history_label: str = "Best of") -> str | None:
         """Copie de la séquence ouverte, sans les passages ``remove_ranges`` (et au
         format voulu) : une seule étape d'annulation, l'original reste intact."""
 
@@ -819,18 +820,32 @@ class AppController(QObject):
                 size = self._sequence_size_for(format_key)
                 if size is not None:
                     self._fill_frame(size)
+            if extra is not None:
+                # V1.12.0 : le style copié termine le travail dans la même étape
+                extra()
         except TimelineError as exc:
             self._restore_snapshot(before)
-            self.errorOccurred.emit(f"Best of impossible : {exc}")
+            self.errorOccurred.emit(f"{history_label} impossible : {exc}")
             return None
         self._show_active_sequence(0)
         self.project.touch()
-        self._record_history("Best of", before)
+        self._record_history(history_label, before)
         self._mark_dirty()
         self.statusMessage.emit(
             f"« {slot.name} » créée ({self.project.timeline.duration_us / 1e6:.0f} s) : "
             "l'original est intact.")
         return slot.id
+
+    # V1.12.0 : carte d'ennui et style copié (voir controllers/attention_style.py)
+    def apply_attention_fixes(self, zones: list, all_zones: list | None = None) -> dict:
+        from cuvio.controllers.attention_style import apply_attention_fixes
+
+        return apply_attention_fixes(self, zones, all_zones)
+
+    def make_styled_sequence(self, plan, name: str) -> dict | None:
+        from cuvio.controllers.attention_style import make_styled_sequence
+
+        return make_styled_sequence(self, plan, name)
 
     def _fill_frame(self, size: tuple[int, int]) -> int:
         """Format de séquence + chaque plan remplit le cadre (sans étape d'annulation)."""
@@ -7735,6 +7750,12 @@ class AppController(QObject):
         cues, speakers = apply_detection(
             current, result["owners"], result["labels"], result["units"],
             existing=project.speakers, max_lines=project.subtitle_track.max_lines)
+        if project.subtitle_track.dialogue_dashes and len(speakers) >= 2:
+            # V1.11.0 : répliques rapides et voix superposées : un sous-titre à tirets.
+            from cuvio.services.speaker_assign import dialogue_cues, overlapped_ranges
+
+            cues = dialogue_cues(cues, overlaps=overlapped_ranges(
+                result["units"], result.get("overlap") or []))
         count = len(speakers)
         self._commit_speakers(
             before, speakers, cues, history_label="Reconnaissance des personnes",

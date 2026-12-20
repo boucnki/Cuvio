@@ -257,6 +257,11 @@ class SubtitleWindow(QDialog):
             "la vidéo (lecteur et export). Le texte que tu édites et le fichier SRT\n"
             "gardent leur ponctuation ; « ? » et « ! » restent."
         )
+        # V1.11.0 : aucune ponctuation du tout (ni « ? » ni « ! »).
+        self.strong_punctuation_checkbox = QCheckBox("ni « ? » ni « ! »")
+        self.strong_punctuation_checkbox.setToolTip(
+            "Avec « Sans virgules ni points » : retire aussi les points d’interrogation\n"
+            "et d’exclamation à l’image. Le texte édité et le SRT ne changent pas.")
         self.visible_checkbox = QCheckBox("Piste visible")
         self.locked_checkbox = QCheckBox("Verrouiller la piste")
 
@@ -296,6 +301,13 @@ class SubtitleWindow(QDialog):
         self.speakers_checkbox.setToolTip(
             "Après la transcription, reconnaît les personnes qui parlent "
             "(fenêtre « Qui parle ? »).")
+        # V1.11.0 : répliques rapides et voix superposées en dialogue à tirets.
+        self.dialogue_checkbox = QCheckBox("Dialogues à tirets")
+        self.dialogue_checkbox.setToolTip(
+            "Quand plusieurs personnes parlent : deux répliques rapides, ou deux voix\n"
+            "qui se superposent, partagent un sous-titre, une ligne chacune :\n"
+            "« – Tu viens ?\n  – J’arrive. »\n"
+            "Appliqué à la prochaine reconnaissance de qui parle.")
         self.fillers_checkbox = QCheckBox("Écrire les « euh »")
         self.fillers_checkbox.setToolTip(
             "Note aussi les hésitations (euh, hum…) pour pouvoir les couper avec "
@@ -581,6 +593,8 @@ class SubtitleWindow(QDialog):
         self.convert_button.clicked.connect(self._convert_to_titles)
         self.burn_in_checkbox.toggled.connect(self._burn_in_toggled)
         self.punctuation_checkbox.toggled.connect(self._punctuation_toggled)
+        self.strong_punctuation_checkbox.toggled.connect(self._strong_punctuation_toggled)
+        self.dialogue_checkbox.toggled.connect(self._dialogue_toggled)
         # V1.7.0 : « Rapide » (large-v3-turbo, par lots) par défaut partout. « Précis »
         # (large-v3 à la suite) prenait 5 min 30 pour 16 min de vidéo sur une GTX 1650,
         # trois à quatre fois plus pour un gain minime. Le choix fait ensuite est retenu.
@@ -621,6 +635,11 @@ class SubtitleWindow(QDialog):
         self._updating = True
         self.burn_in_checkbox.setChecked(bool(project.subtitle_track.burn_in))
         self.punctuation_checkbox.setChecked(bool(project.subtitle_track.hide_punctuation))
+        self.strong_punctuation_checkbox.setChecked(
+            bool(project.subtitle_track.hide_all_punctuation))
+        self.strong_punctuation_checkbox.setEnabled(
+            bool(project.subtitle_track.hide_punctuation) and not project.subtitle_track.locked)
+        self.dialogue_checkbox.setChecked(bool(project.subtitle_track.dialogue_dashes))
         self.visible_checkbox.setChecked(bool(project.subtitle_track.visible))
         self.locked_checkbox.setChecked(bool(project.subtitle_track.locked))
         words_index = self.words_combo.findData(int(project.subtitle_track.max_words))
@@ -689,9 +708,27 @@ class SubtitleWindow(QDialog):
         self.trackSettingsChanged.emit({"burn_in": bool(enabled)})
 
     def _punctuation_toggled(self, enabled: bool) -> None:
+        self.strong_punctuation_checkbox.setEnabled(bool(enabled))
         if self._updating or self._project is None:
             return
-        self.trackSettingsChanged.emit({"hide_punctuation": bool(enabled)})
+        if enabled:
+            self.trackSettingsChanged.emit({"hide_punctuation": True})
+        else:
+            self.trackSettingsChanged.emit({"hide_punctuation": False,
+                                            "hide_all_punctuation": False})
+
+    def _strong_punctuation_toggled(self, enabled: bool) -> None:
+        if self._updating or self._project is None:
+            return
+        values = {"hide_all_punctuation": bool(enabled)}
+        if enabled:
+            values["hide_punctuation"] = True
+        self.trackSettingsChanged.emit(values)
+
+    def _dialogue_toggled(self, enabled: bool) -> None:
+        if self._updating or self._project is None:
+            return
+        self.trackSettingsChanged.emit({"dialogue_dashes": bool(enabled)})
 
     def _visible_toggled(self, enabled: bool) -> None:
         if self._updating or self._project is None:
@@ -740,6 +777,8 @@ class SubtitleWindow(QDialog):
         locked = bool(self._project and self._project.subtitle_track.locked)
         self.burn_in_checkbox.setEnabled(not locked)
         self.punctuation_checkbox.setEnabled(not locked)
+        self.strong_punctuation_checkbox.setEnabled(
+            not locked and self.punctuation_checkbox.isChecked())
         self.visible_checkbox.setEnabled(self._project is not None)
         self.locked_checkbox.setEnabled(self._project is not None)
         for widget in (
@@ -903,6 +942,7 @@ class SubtitleWindow(QDialog):
         top.addWidget(self.track_more_button)
         top.addStretch(1)
         top.addWidget(self.punctuation_checkbox)
+        top.addWidget(self.strong_punctuation_checkbox)
         top.addSpacing(10)
         top.addWidget(self.burn_in_checkbox)
         # Gardés pour le code existant, invisibles dans la fenêtre épurée :
@@ -939,6 +979,7 @@ class SubtitleWindow(QDialog):
         second.addWidget(self.vocabulary_edit, 1)
         second.addSpacing(14)
         second.addWidget(self.speakers_checkbox)
+        second.addWidget(self.dialogue_checkbox)
         second.addWidget(self.fillers_checkbox)
         second.addSpacing(14)
         second.addWidget(QLabel("Découpage"))
@@ -1352,7 +1393,9 @@ class SubtitleWindow(QDialog):
         if self._project is not None and self._project.subtitle_track.hide_punctuation:
             from cuvio.core.subtitle_lines import strip_word_punctuation
 
-            words = [strip_word_punctuation(word).replace("*", "") for word in words]
+            strong = bool(self._project.subtitle_track.hide_all_punctuation)
+            words = [strip_word_punctuation(word, strong).replace("*", "") for word in words]
+            words = [word for word in words if word]
         else:
             words = [word.replace("*", "") for word in words]
         return words

@@ -119,6 +119,8 @@ ACTIVITY_LABELS = {
     "manage_sequence": "range les séquences",
     "preview_range": "regarde un passage en mouvement",
     "make_highlights": "choisit les meilleurs moments",
+    "attention_map": "cherche où l'attention baisse",
+    "copy_style": "copie le style d'une vidéo",
 }
 
 

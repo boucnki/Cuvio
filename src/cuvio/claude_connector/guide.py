@@ -487,6 +487,10 @@ MANUEL = {
             "(learn).",
     },
     "verification": {
+        "attention_map": "carte d'ennui : note sur 100 et passages où l'on décroche (blancs, "
+            "plans figés, voix plate, hésitations, début lent) ; fix=rouge|tout corrige.",
+        "copy_style": "monte comme une vidéo de référence (path) : rythme des plans, pauses, "
+            "transitions, couleurs, sous-titres, dans une nouvelle séquence.",
         "get_timeline / get_frame": "lire le montage, voir l'image à un temps donné.",
         "preview_range": "aperçu en mouvement : jusqu'à 12 images serrées d'un passage "
             "(≤ 8 s) + ce qui s'y passe (coupes, effets, titres, sons, paroles).",

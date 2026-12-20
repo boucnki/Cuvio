@@ -144,6 +144,10 @@ class ClaudeTools:
         from cuvio.claude_connector.multicam_tools import ClaudeMulticam
 
         self.multicam = ClaudeMulticam(self.editor)
+        # V1.12.0 : carte d'ennui et style copié d'une vidéo.
+        from cuvio.claude_connector.style_tools import ClaudeStyle
+
+        self.style = ClaudeStyle(self.editor)
         self.handlers.update({name: (lambda params, reply, name=name:
                                      self.editor(name, params, reply))
                               for name in self.editor.handlers})

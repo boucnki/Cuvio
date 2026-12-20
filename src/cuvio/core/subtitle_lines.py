@@ -181,7 +181,12 @@ _TRAILING = re.compile(rf"[{re.escape(_PUNCT)}]+(?=[{re.escape(_CLOSERS)}]*$)")
 _LEADING = re.compile(rf"^([\u00ab\"\u201c(\[*]*)[{re.escape(_PUNCT)}]+")
 
 
-def strip_word_punctuation(word: str) -> str:
+_STRONG = "?!\u00bf\u00a1"
+_STRONG_TRAILING = re.compile(rf"[{re.escape(_PUNCT + _STRONG)}]+(?=[{re.escape(_CLOSERS)}]*$)")
+_STRONG_LEADING = re.compile(rf"^([\u00ab\"\u201c(\[*]*)[{re.escape(_PUNCT + _STRONG)}]+")
+
+
+def strip_word_punctuation(word: str, strong: bool = False) -> str:
     """Le mot sans virgule, point, point-virgule, deux-points ni « … » à ses bords.
 
     « 3,5 » ou « site.com » ne changent pas (rien au bord) ; « ? » et « ! »
@@ -189,18 +194,30 @@ def strip_word_punctuation(word: str) -> str:
     tel quel : les mots du sous-titre ne changent jamais de nombre.
     """
 
-    value = _TRAILING.sub("", word)
-    value = _LEADING.sub(r"\1", value)
+    if strong:
+        # V1.11.0 : « Aucune ponctuation » : « ? » et « ! » partent aussi, même seuls
+        # (« viens ? » en français) : le mot devient vide et n'est plus affiché.
+        value = _STRONG_TRAILING.sub("", word)
+        value = _STRONG_LEADING.sub(r"\1", value)
+        if not any(ch.isalnum() for ch in value) and not any(ch.isalnum() for ch in word):
+            stripped = word.strip(_PUNCT + _STRONG + " ")
+            return "" if not stripped.strip("*") else word
+        return value if value.strip("*") else word
+    else:
+        value = _TRAILING.sub("", word)
+        value = _LEADING.sub(r"\1", value)
     return value if value.strip("*") else word
 
 
-def strip_punctuation(text: str) -> str:
+def strip_punctuation(text: str, strong: bool = False) -> str:
     """``text`` sans ponctuation faible ; retours à la ligne et mots conservés."""
 
-    return "\n".join(
-        " ".join(strip_word_punctuation(word) for word in line.split(" "))
+    result = "\n".join(
+        " ".join(part for part in (strip_word_punctuation(word, strong)
+                                   for word in line.split(" ")) if part or not strong)
         for line in str(text).split("\n")
     )
+    return result if result.strip() else str(text)
 
 
 # -- Lignes telles qu'elles s'affichent (V0.13.10) ---------------------------

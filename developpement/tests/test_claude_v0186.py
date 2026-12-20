@@ -175,7 +175,7 @@ def test_every_new_tool_is_listed_and_explained(app, window):
     names = {t["name"] for t in TOOLS}
     assert new <= names and new <= set(window.claude_link.tools.handlers)
     assert new <= set(ACTIVITY_LABELS)
-    assert SERVER_VERSION.startswith(("0.18", "0.19", "0.20", "0.21", "0.22", "0.23", "0.24", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"))
+    assert SERVER_VERSION.startswith(("0.18", "0.19", "0.20", "0.21", "0.22", "0.23", "0.24", "1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"))
     web = next(t for t in TOOLS if t["name"] == "search_visuals")
     assert web["annotations"]["openWorldHint"] is True
     assert "search_visuals" in INSTRUCTIONS and "listen_audio" in INSTRUCTIONS

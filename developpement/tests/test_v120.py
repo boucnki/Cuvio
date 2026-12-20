@@ -16,7 +16,7 @@ def _hue(hex_color: str) -> float:
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"))
+    assert cuvio.__version__.startswith(("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"))
 
 
 def test_stylesheet_has_violet_accent_and_no_blue_accent():

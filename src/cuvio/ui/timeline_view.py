@@ -2304,6 +2304,12 @@ class TimelineView(QGraphicsView):
                 QRectF(x0, 30, x1 - x0, max(0.0, self._scene_height - 30)),
                 QColor(139, 86, 230, 22),
             )
+        for start, end, level in self.attention_zones:
+            x0, x1 = start / 1e6 * self.pixels_per_second, end / 1e6 * self.pixels_per_second
+            if x1 >= rect.left() and x0 <= rect.right():
+                painter.fillRect(QRectF(x0, 30, max(2.0, x1 - x0), max(0.0, self._scene_height - 30)),
+                                 QColor(235, 64, 52, 26) if level == "rouge"
+                                 else QColor(245, 158, 11, 18))
         grid = self.project.timeline.beat_grid_us if self.project is not None else []
         if grid and getattr(self, "show_beats", True):
             # V0.15.2 : temps de la musique ; trait plus marqué sur le 1er temps.
@@ -2322,6 +2328,24 @@ class TimelineView(QGraphicsView):
                             continue
                         painter.setPen(QPen(QColor(255, 255, 255, 18), 1))
                     painter.drawLine(QPointF(x, 30), QPointF(x, self._scene_height))
+
+    # V1.12.0 : carte d'ennui — [(début, fin, "orange"|"rouge"), …]
+    attention_zones: list = []
+
+    def set_attention_zones(self, zones: list) -> None:
+        self.attention_zones = list(zones or [])
+        self.viewport().update()
+
+    def _draw_attention(self, painter: QPainter, rect: QRectF, top: float, height: float) -> None:
+        if not self.attention_zones:
+            return
+        pps = self.pixels_per_second
+        for start, end, level in self.attention_zones:
+            x0, x1 = start / 1e6 * pps, max(start / 1e6 * pps + 2, end / 1e6 * pps)
+            if x1 < rect.left() or x0 > rect.right():
+                continue
+            colour = QColor(235, 64, 52, 210) if level == "rouge" else QColor(245, 158, 11, 200)
+            painter.fillRect(QRectF(x0, top + height - 5, x1 - x0, 5), colour)
 
     def drawForeground(self, painter: QPainter, rect: QRectF) -> None:
         """V0.10.3 : règle des temps FIXE en haut de la vue.
@@ -2357,6 +2381,7 @@ class TimelineView(QGraphicsView):
             painter.drawText(QPointF(x + 4, top + 15), format_time(second * 1_000_000))
         painter.setPen(QPen(QColor("#302943"), 1))
         painter.drawLine(QPointF(rect.left(), top + height), QPointF(rect.right(), top + height))
+        self._draw_attention(painter, rect, top, height)
         # V0.14.4 : marqueurs (chapitres) dans la règle, avec leur nom.
         if self.project is not None and getattr(self.project, "markers", None):
             painter.setFont(QFont("Segoe UI", 8, QFont.Weight.DemiBold))

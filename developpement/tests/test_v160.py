@@ -14,7 +14,7 @@ LAPTOP = ["Intel(R) UHD Graphics | 31.0.101.2140",
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.6", "1.7", "1.8", "1.9"))
+    assert cuvio.__version__.startswith(("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"))
 
 
 class _Registry:

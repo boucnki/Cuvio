@@ -430,6 +430,11 @@ class SubtitleTrackSettings:
     # V0.13.10 : afficher les sous-titres sans virgules ni points (le texte
     # édité et les fichiers SRT gardent leur ponctuation).
     hide_punctuation: bool = False
+    # V1.11.0 : masquer aussi « ? » et « ! » (aucune ponctuation à l'image).
+    hide_all_punctuation: bool = False
+    # V1.11.0 : deux personnes qui se répondent vite (ou parlent en même temps)
+    # partagent un sous-titre, une ligne chacune précédée d'un tiret.
+    dialogue_dashes: bool = True
     # Word-by-word effect (V0.4.8.4), see SUBTITLE_WORD_EFFECTS.
     word_effect: str = "none"
     # Entry / exit motion of every caption (V0.4.9.0) and its speed.
@@ -458,6 +463,10 @@ class SubtitleTrackSettings:
         self.max_lines = max(1, min(4, int(self.max_lines)))
         self.max_words = max(0, min(12, int(self.max_words or 0)))
         self.hide_punctuation = bool(self.hide_punctuation)
+        self.hide_all_punctuation = bool(self.hide_all_punctuation)
+        if self.hide_all_punctuation:
+            self.hide_punctuation = True
+        self.dialogue_dashes = bool(self.dialogue_dashes)
         if self.word_effect not in SUBTITLE_WORD_EFFECTS:
             self.word_effect = "none"
         if self.entry_animation not in SUBTITLE_ENTRY_ANIMATIONS:
@@ -500,6 +509,9 @@ class SubtitleTrackSettings:
             "animation_speed_percent": self.animation_speed_percent,
             "word_timing_mode": self.word_timing_mode,
             "style_parameters": dict(self.style_parameters),
+            # V1.11.0 : écrits seulement quand ils changent (anciens projets intacts).
+            **({"hide_all_punctuation": True} if self.hide_all_punctuation else {}),
+            **({} if self.dialogue_dashes else {"dialogue_dashes": False}),
         }
 
     @classmethod
@@ -524,6 +536,8 @@ class SubtitleTrackSettings:
             max_lines=int(data.get("max_lines", defaults.max_lines)),
             max_words=int(data.get("max_words", defaults.max_words) or 0),
             hide_punctuation=bool(data.get("hide_punctuation", defaults.hide_punctuation)),
+            hide_all_punctuation=bool(data.get("hide_all_punctuation", False)),
+            dialogue_dashes=bool(data.get("dialogue_dashes", True)),
             word_effect=str(data.get("word_effect", defaults.word_effect)),
             entry_animation=str(data.get("entry_animation", defaults.entry_animation)),
             exit_animation=str(data.get("exit_animation", defaults.exit_animation)),

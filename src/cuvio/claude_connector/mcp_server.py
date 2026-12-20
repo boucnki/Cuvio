@@ -25,7 +25,7 @@ import sys
 import threading
 from pathlib import Path
 
-SERVER_VERSION = "1.9.0"
+SERVER_VERSION = "1.12.0"
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 BRIDGE_PROTOCOL = 1
 TIMEOUT_S = 90.0
@@ -69,7 +69,9 @@ INSTRUCTIONS = (
     "caméras d'une même scène (interview) → create_multicam puis switch_angle. V0.19.1 : "
     "« monte-le », « plus dynamique » sur une séquence multicam → auto_multicam (rhythm "
     "pose / normal / dynamique) puis retouches avec switch_angle ; create_multicam accepte "
-    "rhythm pour monter dès la création."
+    "rhythm pour monter dès la création. V1.12.0 : « où ça devient ennuyeux ? », « c'est "
+    "lent » → attention_map (puis fix=rouge) ; « monte-le comme cette vidéo » → copy_style "
+    "path=… (vidéo de référence)."
 )
 
 _OBJECT = {"type": "object", "additionalProperties": False}
@@ -812,6 +814,27 @@ TOOLS += [
            "format": {**_STR, "default": "9:16"}, "name": _STR,
            "ranges": {"type": "array", "items": {"type": "array", "items": _NUM,
                                                   "minItems": 2, "maxItems": 2}}}),
+    # V1.12.0
+    _tool("attention_map", "Carte d'ennui",
+          "Où le spectateur risque de décrocher : blancs, plans figés, voix plate, hésitations "
+          "(« euh », mots répétés), début lent ; ce qui retient (rires, réactions, effets, "
+          "action) compte aussi. Rend une note sur 100 et les passages (orange / rouge) avec "
+          "leur correction ; fix=rouge ou tout les corrige (coupe du blanc, faux changement de "
+          "plan avec zoom alterné, zoom lent) en une étape. Les passages s'affichent aussi sous "
+          "la règle de la timeline." + _JOB,
+          {"fix": {**_STR, "enum": ["aucun", "rouge", "tout"], "default": "aucun"},
+           "laughs": {"type": "boolean", "default": True}, "sequence": _STR}),
+    _tool("copy_style", "Copier le style d'une vidéo",
+          "« Monte ça comme cette vidéo » : analyse une vidéo de référence (path = fichier sur "
+          "le PC) ou reprend un style déjà copié (style=nom ; list=true pour la liste), puis "
+          "fait une NOUVELLE séquence avec son rythme de plans (coupes + zoom alterné), ses "
+          "pauses, ses transitions, ses couleurs et le style de ses sous-titres. copy=[…] pour "
+          "choisir (tighten, rhythm, transitions, colors, captions, format) ; format=true pour "
+          "prendre aussi son format." + _JOB,
+          {"path": _STR, "style": _STR, "list": {"type": "boolean"}, "name": _STR,
+           "copy": {"type": "array", "items": {**_STR, "enum": [
+               "tighten", "rhythm", "transitions", "colors", "captions", "format"]}},
+           "format": {"type": "boolean"}}),
 ]
 
 for _item in TOOLS:

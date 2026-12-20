@@ -219,15 +219,37 @@ def speech_regions(smap: SpeechMap, duration_s: float,
     return [(round(a, 3), round(b, 3)) for a, b in _merge(padded, 0.0) if b - a >= MIN_REGION_S]
 
 
+def quietest_point(audio, lo_s: float, hi_s: float, frame_s: float = 0.03) -> float | None:
+    """Instant le plus calme (énergie sur 30 ms) entre ``lo_s`` et ``hi_s``."""
+
+    if audio is None or hi_s - lo_s < frame_s * 2:
+        return None
+    a, b = max(0, int(lo_s * RATE)), min(int(np.asarray(audio).size), int(hi_s * RATE))
+    step = max(1, int(frame_s * RATE))
+    count = (b - a) // step
+    if count < 2:
+        return None
+    frames = np.asarray(audio[a:a + count * step], np.float32).reshape(count, step)
+    energy = np.einsum("ij,ij->i", frames, frames)
+    return (a + (int(np.argmin(energy)) + 0.5) * step) / RATE
+
+
 def split_for_batches(regions: list[tuple[float, float]], smap: SpeechMap | None = None,
-                      limit_s: float = MAX_CHUNK_S) -> list[tuple[float, float]]:
-    """Coupe les passages de plus de ``limit_s`` à l'endroit le moins parlé."""
+                      limit_s: float = MAX_CHUNK_S, audio=None) -> list[tuple[float, float]]:
+    """Coupe les passages de plus de ``limit_s`` à l'endroit le moins parlé.
+
+    V1.10.0 : avec le son (``audio``), la coupe tombe sur les 30 ms les plus calmes
+    de la fin du passage : une coupe au milieu d'un mot faisait perdre « une
+    psychologue » entre deux passages (mesuré chez Clément)."""
 
     out: list[tuple[float, float]] = []
     for start, end in regions:
         while end - start > limit_s:
             cut = start + limit_s
-            if smap is not None and smap.speech.size:
+            quiet = quietest_point(audio, start + limit_s * 0.6, start + limit_s)
+            if quiet is not None:
+                cut = min(start + limit_s, max(start + 1.0, quiet))
+            elif smap is not None and smap.speech.size:
                 hop = smap.hop_s
                 lo, hi = int((start + limit_s * 0.6) / hop), int((start + limit_s) / hop)
                 part = smap.speech[lo:hi]
@@ -240,4 +262,4 @@ def split_for_batches(regions: list[tuple[float, float]], smap: SpeechMap | None
     return out
 
 
-__all__ += ["SpeechMap", "speech_map", "speech_regions", "split_for_batches"]
+__all__ += ["SpeechMap", "quietest_point", "speech_map", "speech_regions", "split_for_batches"]

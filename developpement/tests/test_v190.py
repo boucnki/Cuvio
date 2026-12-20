@@ -21,7 +21,7 @@ def _app():
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith("1.9")
+    assert cuvio.__version__.startswith(("1.9", "1.10", "1.11", "1.12"))
 
 
 def _window(count=65):

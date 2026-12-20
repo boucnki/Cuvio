@@ -247,6 +247,9 @@ class ControllerTests(unittest.TestCase):
     def test_detection_rename_merge_colours_in_single_undos(self) -> None:
         controller = self._controller()
         project = controller.project
+        # V1.11.0 : sans les dialogues à tirets (testés dans test_v1110), qui réuniraient
+        # ici les deux répliques courtes.
+        project.subtitle_track.dialogue_dashes = False
         self.assertTrue(controller.can_detect_speakers()[0])
         self.assertTrue(controller.apply_speaker_detection(self._result(controller, [0, 0, 1, 0])))
         self.assertEqual(len(project.subtitles), 3)

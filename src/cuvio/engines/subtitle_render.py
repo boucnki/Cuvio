@@ -318,7 +318,7 @@ def subtitle_title_layer(project: Project, cue: SubtitleCue) -> TitleClip:
         # en titres » (idempotent : _build_cue_layers a déjà retiré la ponctuation).
         from cuvio.core.subtitle_lines import strip_punctuation
 
-        text = strip_punctuation(text)
+        text = strip_punctuation(text, track.hide_all_punctuation)
     params = layout_parameters(project)
     if params["title_case"]:
         text = title_case_text(text)
@@ -1332,18 +1332,21 @@ def _punctuation_view(project: Project, cue: SubtitleCue) -> SubtitleCue:
     """V0.13.10 : le sous-titre tel qu'il s'affiche quand la ponctuation faible
     est masquée (texte et mots chronométrés suivent, le projet reste intact)."""
 
-    if not cue_track(project.subtitle_track, cue).hide_punctuation:
+    track = cue_track(project.subtitle_track, cue)
+    if not track.hide_punctuation:
         return cue
+    strong = bool(track.hide_all_punctuation)
     from dataclasses import replace
 
     from cuvio.core.models import SubtitleWord
     from cuvio.core.subtitle_lines import strip_punctuation, strip_word_punctuation
 
-    text = strip_punctuation(cue.text)
+    text = strip_punctuation(cue.text, strong)
     words = [
-        SubtitleWord(strip_word_punctuation(word.text), word.start_us, word.end_us,
+        SubtitleWord(strip_word_punctuation(word.text, strong), word.start_us, word.end_us,
                      word.probability)
         for word in cue.words
+        if strip_word_punctuation(word.text, strong)
     ]
     view = replace(cue, text=text, words=words)
     # Les enchaînements (fondus entre sous-titres voisins) se lisent sur l'original.
