@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_version_and_name():
-    assert cuvio.__version__.startswith(("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"))
+    assert cuvio.__version__.startswith(("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13"))
     assert (ROOT / "INSTALLER_CUVIO.bat").is_file() and (ROOT / "LANCER_CUVIO.bat").is_file()
     assert (ROOT / "run_cuvio.py").is_file()
     assert (ROOT / "resources" / "icons" / "cuvio.ico").is_file()
@@ -24,7 +24,8 @@ def test_version_and_name():
 
 
 def test_no_visible_cutdeck_left_in_the_code():
-    allowed = {"legacy.py", "install.py", "app.py", "transcription_service.py"}   # reprise de l'ancien nom
+    allowed = {"legacy.py", "install.py", "app.py", "transcription_service.py",
+               "bridge.py", "claude_link.py"}   # V1.13.0 : ancienne extension CutDeck   # reprise de l'ancien nom
     offenders = []
     for path in (ROOT / "src" / "cuvio").rglob("*.py"):
         if path.name in allowed:

@@ -1073,10 +1073,10 @@ class MainWindow(QMainWindow):
             lambda: self._cycle_sequence(-1), shortcuts="Ctrl+PgUp", menu="Séquence",
             enabled=self._need_several_sequences)
 
-        # ---- V0.23 : best of et recadrage automatiques -------------------------------
+        # ---- V0.23 : best of et recadrage automatiques (V1.13.0 : onglet IA > Montage) ----
         add("sequence.highlights", "Best of automatique…", "Séquence",
             lambda: __import__("cuvio.ui.pro_tools", fromlist=["x"]).start_highlights(self),
-            menu="Séquence", separator_before=True, icon="★",
+            icon="★",
             enabled=self._need_timeline_clip,
             description="Garde les meilleurs moments du montage (énergie, rires, réactions, "
                         "marqueurs, action) jusqu'à la durée voulue, dans une nouvelle séquence.",
@@ -1084,7 +1084,7 @@ class MainWindow(QMainWindow):
                      "meilleurs passages automatique")
         add("sequence.auto_reframe", "Recadrage automatique (9:16, 1:1…)…", "Séquence",
             lambda: __import__("cuvio.ui.pro_tools", fromlist=["x"]).start_auto_reframe(self),
-            menu="Séquence", icon="▯",
+            icon="▯",
             enabled=self._need_timeline_clip,
             description="Une version verticale (ou carrée) du montage en un clic : chaque plan "
                         "garde son sujet dans le cadre.",
@@ -1094,7 +1094,7 @@ class MainWindow(QMainWindow):
         # ---- V1.12.0 : carte d'ennui et style copié ----------------------------------
         add("sequence.attention", "Carte d'ennui…", "Séquence",
             lambda: __import__("cuvio.ui.attention_tools", fromlist=["x"]).start_attention_map(self),
-            menu="Séquence", separator_before=True, icon="◔",
+            icon="◔",
             enabled=self._need_timeline_clip,
             description="Repère où le spectateur risque de décrocher (blancs, plans figés, voix "
                         "plate, hésitations, début lent) et propose de corriger.",
@@ -1102,7 +1102,7 @@ class MainWindow(QMainWindow):
                      "hésitations euh accroche retention boring analyse dynamique")
         add("sequence.copy_style", "Copier le style d'une vidéo…", "Séquence",
             lambda: __import__("cuvio.ui.attention_tools", fromlist=["x"]).start_copy_style(self),
-            menu="Séquence", icon="⧉",
+            icon="⧉",
             enabled=self._need_timeline_clip,
             description="Choisis une vidéo dont tu aimes le montage : Cuvio en copie le rythme, "
                         "les transitions, les pauses, les couleurs et les sous-titres.",
@@ -1333,6 +1333,8 @@ class MainWindow(QMainWindow):
         self._build_sequence_tabs()
         self.ai_panel.toolPageShown.connect(self._fit_sidebar_to_tool)
         self.ai_panel.pickClipRequested.connect(self._pick_under_playhead)
+        # V1.13.0 : onglet IA > Montage (best of, recadrage, carte d'ennui, style copié)
+        self.ai_panel.montageToolRequested.connect(self._run_montage_tool)
         self.sidebar_tabs.currentChanged.connect(self._sidebar_changed)
         self.monitor.context_menu_extender = lambda menu: self._add_title_style_menu(
             menu, self.timeline_panel.selected_title_id)
@@ -2427,6 +2429,11 @@ class MainWindow(QMainWindow):
         self.sound_widget.focus_search()
 
     # -- V0.19.0 : multicam ----------------------------------------------------------
+
+    def _run_montage_tool(self, command_id: str) -> None:
+        result = self.commands.trigger(command_id)
+        if not result.ok and result.reason:
+            self.statusBar().showMessage(result.reason, 6000)
 
     def _ffmpeg_path(self) -> str:
         try:

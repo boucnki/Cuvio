@@ -397,7 +397,7 @@ def test_version():
     import cuvio
     from cuvio.claude_connector import mcp_server
 
-    assert cuvio.__version__.startswith("1.12")
+    assert cuvio.__version__.startswith(("1.12", "1.13"))
     assert mcp_server.SERVER_VERSION == cuvio.__version__
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert f'version = "{cuvio.__version__}"' in text and "faster-whisper==1.2.1" in text

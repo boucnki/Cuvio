@@ -309,6 +309,7 @@ class ClaudeLink(QObject):
         plug.setDefault(True)
         buttons.addButton(plug, QDialogButtonBox.ButtonRole.ActionRole)
         buttons.addButton(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Fermer")
         buttons.rejected.connect(dialog.reject)
 
         def plug_in() -> None:
@@ -381,6 +382,7 @@ class ClaudeLink(QObject):
         for button in (plug, bundle_button, copy):
             buttons.addButton(button, QDialogButtonBox.ButtonRole.ActionRole)
         buttons.addButton(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText("Fermer")
         buttons.rejected.connect(dialog.reject)
 
         def plug_in() -> None:
@@ -391,9 +393,15 @@ class ClaudeLink(QObject):
                                "ou le fichier .mcpb.")
             else:
                 shown = "<br>".join(str(path) for path in paths)
+                from cuvio.claude_connector.install import legacy_extensions
+
+                old = ("<br><b>Ancienne extension CutDeck trouvée</b> : elle marche encore "
+                       "(Cuvio lui répond), mais Claude aurait les outils en double. "
+                       "Désinstalle-la dans Claude › Paramètres › Extensions › CutDeck."
+                       if legacy_extensions() else "")
                 result.setText("<b>C'est branché.</b> Quitte Claude complètement puis rouvre-le : "
                                "Paramètres › Extensions › Serveurs MCP locaux doit montrer cuvio."
-                               f"<br><span style='color:#888'>{shown}</span>")
+                               + old + f"<br><span style='color:#888'>{shown}</span>")
 
         def mcpb() -> None:
             try:

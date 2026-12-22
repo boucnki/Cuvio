@@ -223,8 +223,9 @@ class WindowLayoutTests(_Reset):
             row, column, _rs, _cs = grid.getItemPosition(index)
             positions[section._title] = (row, column)               # noqa: SLF001
         self.assertEqual({c for _r, c in positions.values()}, {0, 1})
-        self.assertEqual(positions["Détection de scènes"], (1, 0))
-        self.assertEqual(positions["Autozoom"], (1, 1))
+        # V1.13.0 : les 4 outils « Montage » (et leur ligne d'aide) passent devant
+        self.assertEqual(positions["Détection de scènes"], (4, 0))
+        self.assertEqual(positions["Autozoom"], (4, 1))
         self.assertIs(panel.tool_stack.currentWidget(), panel.tool_grid_page)
         panel.autozoom_section.header.click()
         self.assertIs(panel.current_tool(), panel.autozoom_section)

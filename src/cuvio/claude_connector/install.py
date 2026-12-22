@@ -141,6 +141,15 @@ def config_candidates(environ=os.environ) -> list[Path]:
                 add(folder / "claude_desktop_config.json")
     local = environ.get("LOCALAPPDATA")
     if local:
+        # V1.13.0 : Claude Desktop (fin 2026) range ses données dans
+        # %LOCALAPPDATA%\Claude-Data\<installation>\ ; l'ancien dossier du Store
+        # n'est plus lu (fichier « .user-data-left »). Chez Clément, Cuvio écrivait
+        # dans l'ancien : Claude ne voyait jamais « cuvio ».
+        data_root = Path(local) / "Claude-Data"
+        if data_root.is_dir():
+            for folder in sorted(data_root.iterdir()):
+                if folder.is_dir():
+                    add(folder / "claude_desktop_config.json")
         packages = Path(local) / "Packages"
         if packages.is_dir():
             for package in sorted(packages.glob("*Claude*")):
@@ -156,6 +165,10 @@ def pick_configs(candidates: list[Path]) -> list[Path]:
     """Tous les fichiers de configuration qui existent (on n'en sait pas lequel Claude
     lit : on les branche tous) ; sinon un dossier Claude qui existe ; sinon le premier."""
 
+    existing = [path for path in candidates if path.is_file()
+                and not _left_behind(path)]
+    if existing:
+        return existing
     existing = [path for path in candidates if path.is_file()]
     if existing:
         return existing
@@ -165,6 +178,29 @@ def pick_configs(candidates: list[Path]) -> list[Path]:
     if not candidates:
         raise OSError("Dossier de configuration de Claude introuvable.")
     return [candidates[0]]
+
+
+def legacy_extensions(environ=os.environ) -> list[Path]:
+    """Extensions « CutDeck » (.mcpb d'avant la V0.24) encore installées dans Claude."""
+
+    found = []
+    for config in config_candidates(environ):
+        folder = config.parent / "Claude Extensions"
+        try:
+            found += [child for child in folder.iterdir()
+                      if child.is_dir() and "cutdeck" in child.name.lower()]
+        except OSError:
+            continue
+    return found
+
+
+def _left_behind(path: Path) -> bool:
+    """Dossier que Claude a quitté (ses données sont parties dans Claude-Data)."""
+
+    try:
+        return any(child.name.startswith(".user-data-left") for child in path.parent.iterdir())
+    except OSError:
+        return False
 
 
 def pick_config(candidates: list[Path]) -> Path:

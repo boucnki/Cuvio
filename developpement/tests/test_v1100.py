@@ -8,7 +8,7 @@ ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.10", "1.11", "1.12"))
+    assert cuvio.__version__.startswith(("1.10", "1.11", "1.12", "1.13"))
 
 
 def test_soft_hint_drops_the_copyable_last_sentence():

@@ -59,6 +59,9 @@ class ClaudeBridge(QObject):
         super().__init__(parent)
         self._handler = handler
         self._path = Path(path) if path else bridge_file()
+        # V1.13.0 : l'ancienne extension « CutDeck » de Claude Desktop (installée avant la
+        # V0.24) cherche le pont dans %LOCALAPPDATA%\CutDeck : on l'y écrit aussi.
+        self._legacy = legacy_bridge_file() if path is None else None
         self._server: socketserver.ThreadingTCPServer | None = None
         self._thread: threading.Thread | None = None
         self.token = ""
@@ -100,14 +103,17 @@ class ClaudeBridge(QObject):
             temp = self._path.with_suffix(".tmp")
             from cuvio import __version__
 
-            temp.write_text(json.dumps({
+            payload = json.dumps({
                 "protocol": BRIDGE_PROTOCOL, "port": self.port, "token": self.token,
                 "pid": os.getpid(), "version": __version__,
-            }), encoding="utf-8")
+            })
+            temp.write_text(payload, encoding="utf-8")
             os.replace(temp, self._path)
         except OSError:
             server.server_close()
             return False
+        if self._legacy is not None:
+            write_legacy_bridge(self._legacy, payload)
         self._server = server
         self._thread = threading.Thread(target=server.serve_forever, name="cuvio-claude",
                                         kwargs={"poll_interval": 0.25}, daemon=True)
@@ -121,12 +127,15 @@ class ClaudeBridge(QObject):
             return
         server.shutdown()
         server.server_close()
-        try:
-            data = json.loads(self._path.read_text(encoding="utf-8"))
-            if data.get("token") == self.token:   # ne pas effacer celui d'un autre Cuvio
-                self._path.unlink()
-        except (OSError, ValueError):
-            pass
+        for path in (self._path, self._legacy):
+            if path is None:
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if data.get("token") == self.token:   # ne pas effacer celui d'un autre Cuvio
+                    path.unlink()
+            except (OSError, ValueError):
+                pass
         self.token = ""
         self.port = 0
         self.runningChanged.emit(False)
@@ -190,6 +199,37 @@ class ClaudeBridge(QObject):
             self._handler(pending.method, pending.params, pending.reply)
         except Exception as exc:  # noqa: BLE001 - une erreur ne doit pas bloquer Claude
             pending.reply({"ok": False, "error": f"Erreur dans Cuvio : {exc}"})
+
+
+def legacy_bridge_file() -> Path | None:
+    """Le pont de l'ancien CutDeck, seulement sur un PC où CutDeck a existé."""
+
+    local = os.environ.get("LOCALAPPDATA")
+    if not local:
+        return None
+    folder = Path(local) / "CutDeck"
+    return folder / "claude-bridge.json" if folder.is_dir() else None
+
+
+def write_legacy_bridge(path: Path, payload: str) -> bool:
+    """Pont + relais : l'ancienne extension CutDeck (V0.18) passe la main toute seule
+    à une copie plus récente de ``mcp_server.py`` rangée dans ``CutDeck\\Claude`` ;
+    on y met celle de Cuvio (qui parle au pont de Cuvio, avec tous ses outils)."""
+
+    try:
+        temp = path.with_suffix(".tmp")
+        temp.write_text(payload, encoding="utf-8")
+        os.replace(temp, path)
+        from cuvio.claude_connector import mcp_server
+
+        relay = path.parent / "Claude" / "mcp_server.py"
+        source = Path(mcp_server.__file__).read_bytes()
+        if not relay.is_file() or relay.read_bytes() != source:
+            relay.parent.mkdir(parents=True, exist_ok=True)
+            relay.write_bytes(source)
+        return True
+    except OSError:
+        return False
 
 
 def port_is_open(port: int) -> bool:

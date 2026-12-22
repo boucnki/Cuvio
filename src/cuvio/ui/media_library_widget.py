@@ -325,6 +325,10 @@ class MediaLibraryWidget(QWidget):
 
     def set_media(self, media: dict[str, MediaAsset]) -> None:
         selected = self.selected_media_id
+        # V1.13.0 : la liste est reconstruite à chaque changement du projet (aperçus
+        # 4K prêts, médias retrouvés…) ; avant, seule UNE sélection survivait et
+        # glisser « les 4 médias » n'en posait qu'un.
+        selected_all = set(self.selected_media_ids)
         self._assets = dict(media)
         self._items_by_id.clear()
         self.list_widget.clear()
@@ -370,6 +374,11 @@ class MediaLibraryWidget(QWidget):
             self.list_widget.addItem(item)
             if asset.id == selected:
                 self.list_widget.setCurrentItem(item)
+        if len(selected_all) > 1:
+            for media_id in selected_all:
+                kept = self._items_by_id.get(media_id)
+                if kept is not None:
+                    kept.setSelected(True)
         self.search.setVisible(len(media) > 1)
         if len(media) <= 1:
             self.search.clear()

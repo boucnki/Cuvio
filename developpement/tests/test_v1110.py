@@ -15,7 +15,7 @@ S = 1_000_000
 
 def test_version():
     import cuvio
-    assert cuvio.__version__.startswith(("1.11", "1.12"))
+    assert cuvio.__version__.startswith(("1.11", "1.12", "1.13"))
 
 
 # ------------------------------------------------------------------ ponctuation

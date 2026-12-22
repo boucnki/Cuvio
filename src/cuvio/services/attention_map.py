@@ -10,7 +10,7 @@ plans) et la lit autrement : chaque seconde reçoit un **risque** (0 = ça tient
 
 - **blancs** : plus de 0,9 s sans voix ni son (rouge à partir de 1,6 s) ;
 - **plan figé** : rien ne change à l'image (coupe, titre, zoom, transition)
-  depuis plus de 4 s et l'image bouge peu (rouge au-delà de 9 s) ;
+  depuis plus de 6 s et l'image bouge peu (rouge au-delà de 12 s) ;
 - **voix plate** : les passages parlés les moins vivants du montage (peu de
   relief ET plus bas que le reste) ;
 - **hésitations** : « euh », « bah », mots répétés (« je je »), petites
@@ -48,12 +48,12 @@ RED = 0.72
 DEAD_AIR_S = 0.9            # blanc qui se remarque
 DEAD_AIR_RED_S = 1.6
 BREATH_S = 0.15             # respiration gardée de chaque côté d'un blanc coupé
-STATIC_S = 4.0              # plan sans changement
-STATIC_RED_S = 9.0
+STATIC_S = 6.0              # plan sans changement (V1.13.0 : 4 s signalait trop)
+STATIC_RED_S = 12.0
 LOW_MOTION = 0.12           # mouvement « talking head » (voir highlights.motion_per_second)
 HOOK_S = 2.0
 ZOOM_FACTOR = 1.12          # faux changement de plan
-SPLIT_EVERY_S = 5.0         # un plan figé est recoupé à peu près toutes les 5 s
+SPLIT_EVERY_S = 4.0         # recoupé toutes les ~4 s : les morceaux ne sont plus « figés »
 CHANGE_MOTION = 0.45        # mouvement d'une coupe DANS le rush (le plan change)
 SLOW_ZOOM_FACTOR = 1.08
 

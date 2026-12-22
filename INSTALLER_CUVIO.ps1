@@ -39,7 +39,7 @@ if ((-not (Test-Path -LiteralPath $RuntimeMarker)) -and (Test-Path -LiteralPath 
 $RuntimePointer = Join-Path $Root "cuvio-runtime.txt"
 $RequirementsPath = Join-Path $Root "requirements.txt"
 
-Set-Content -LiteralPath $LogPath -Value "Cuvio V1.12.0 - journal d'installation" -Encoding UTF8
+Set-Content -LiteralPath $LogPath -Value "Cuvio V1.13.0 - journal d'installation" -Encoding UTF8
 
 function Write-InstallLog {
     param([string]$Message)
@@ -199,7 +199,7 @@ function Install-PipFallback {
 
 Write-Host ""
 Write-Host "=========================================="
-    Write-Host "     Installation de Cuvio V1.12.0"
+    Write-Host "     Installation de Cuvio V1.13.0"
 Write-Host "=========================================="
 Write-Host ""
 

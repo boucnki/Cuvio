@@ -153,7 +153,18 @@ class _CollapsibleTool(QWidget):
         self.expandedChanged.emit(self, bool(expanded))
 
 
+# V1.13.0 : outils qui s'appliquent au montage entier (catégorie « Montage »).
+MONTAGE_TOOLS = (
+    ("sequence.attention", "Carte d'ennui", "Où l'on décroche", "#ef4444"),
+    ("sequence.copy_style", "Copier un style", "Monter comme une vidéo", "#38bdf8"),
+    ("sequence.highlights", "Best of", "Garder les meilleurs moments", "#f5c542"),
+    ("sequence.auto_reframe", "Recadrage auto", "Version 9:16, 1:1…", "#a78bfa"),
+)
+MONTAGE_GROUP = 4
+
+
 class AIPanelWidget(QWidget):
+    montageToolRequested = Signal(str)            # V1.13.0 : id de commande
     pickClipRequested = Signal()
     analysisRequested = Signal(str, object)
     applyRequested = Signal(object, object, bool)
@@ -246,7 +257,8 @@ class AIPanelWidget(QWidget):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(3)
         self.categories = QButtonGroup(self)
-        for number, name in enumerate(("Tous", "Son", "Image", "Sujet")):
+        for number, name in ((0, "Tous"), (MONTAGE_GROUP, "Montage"), (1, "Son"), (2, "Image"),
+                             (3, "Sujet")):
             button = QPushButton(name)
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -345,6 +357,26 @@ class AIPanelWidget(QWidget):
             (3, "Détourer", "Changer le fond"),
             (3, "Suivi", "Suivre une cible"),
         )
+        # V1.13.0 : outils du montage entier — un clic ouvre leur fenêtre.
+        self.montage_tiles: dict[str, _ToolTile] = {}
+        self._tiles: list[tuple[int, QWidget]] = []
+        for command_id, title, purpose, color in MONTAGE_TOOLS:
+            tile = _ToolTile(title, color)
+            tile.setCheckable(False)
+            tile.set_purpose(title, purpose)
+            tile.setToolTip(purpose + " — s'applique au montage entier.")
+            tile.clicked.connect(lambda _c=False, cid=command_id: self.montageToolRequested.emit(cid))
+            self.montage_tiles[command_id] = tile
+            self._tiles.append((MONTAGE_GROUP, tile))
+        self.montage_hint = QLabel("Montage : ces outils travaillent sur toute la séquence "
+                                   "ouverte, pas sur un clip.")
+        self.montage_hint.setWordWrap(True)
+        self.montage_hint.setStyleSheet("color:#9fb0cb; font-size:11px;")
+        self.montage_hint.hide()
+        for index, section in enumerate(self._tool_sections):
+            self._tiles.append((self._purposes[index][0], section.header))
+        for index, (_group, tile) in enumerate(self._tiles):
+            self.tool_grid.addWidget(tile, 1 + index // 2, index % 2)
         for index, section in enumerate(self._tool_sections):
             section.header.set_purpose(*self._purposes[index][1:])
             section.layout().removeWidget(section.back_button)
@@ -352,7 +384,6 @@ class AIPanelWidget(QWidget):
             section.back_button.hide()
             section.expandedChanged.connect(self._tool_section_toggled)
             section.visibilityChanged.connect(self._tool_visibility_changed)
-            self.tool_grid.addWidget(section.header, index // 2, index % 2)
             page = QScrollArea()
             page.setWidgetResizable(True)
             page.setFrameShape(QFrame.Shape.NoFrame)
@@ -361,7 +392,8 @@ class AIPanelWidget(QWidget):
             self._tool_pages[id(section)] = page
         self.tool_grid.setColumnStretch(0, 1)
         self.tool_grid.setColumnStretch(1, 1)
-        self.tool_grid.setRowStretch((len(self._tool_sections) + 1) // 2, 1)
+        self.tool_grid.addWidget(self.montage_hint, 0, 0, 1, 2)
+        self.tool_grid.setRowStretch(1 + (len(self._tiles) + 1) // 2, 1)
 
         self.audio_enhance_button = QPushButton("Améliorer l’audio")
         self.audio_enhance_button.setMinimumHeight(42)
@@ -1505,16 +1537,17 @@ class AIPanelWidget(QWidget):
 
     def _filter_tools(self, category: int) -> None:
         count = 0
-        for row in range(5):
+        for row in range(len(self._tiles) + 2):
             self.tool_grid.setRowStretch(row, 0)
-        for section, (group, _, _) in zip(self._tool_sections, self._purposes):
-            self.tool_grid.removeWidget(section.header)
+        self.montage_hint.setVisible(category == MONTAGE_GROUP)
+        for group, tile in self._tiles:
+            self.tool_grid.removeWidget(tile)
             matches = category in (0, group)
-            section.header.setVisible(matches)
+            tile.setVisible(matches)
             if matches:
-                self.tool_grid.addWidget(section.header, count // 2, count % 2)
+                self.tool_grid.addWidget(tile, 1 + count // 2, count % 2)
                 count += 1
-        self.tool_grid.setRowStretch((count + 1) // 2, 1)
+        self.tool_grid.setRowStretch(1 + (count + 1) // 2, 1)
         self.tool_grid_page.verticalScrollBar().setValue(0)
 
     def _tool_visibility_changed(self, section: _CollapsibleTool, shown: bool) -> None:
